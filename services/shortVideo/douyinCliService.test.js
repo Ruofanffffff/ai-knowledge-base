@@ -98,6 +98,18 @@ test('buildMetaFromFavorite matches the meta artifact shape used by the worker',
   expect(meta.image).toBe('https://img.example/cover.jpg');
 });
 
+test('parseFavoritesResponse maps AUTH_REQUIRED to DOUYIN_AUTH_REQUIRED', () => {
+  let error = null;
+  try {
+    parseFavoritesResponse({ ok: false, error: { code: 'AUTH_REQUIRED', message: 'login required' } });
+  } catch (e) {
+    error = e;
+  }
+
+  expect(error).toBeTruthy();
+  expect(error.code).toBe('DOUYIN_AUTH_REQUIRED');
+});
+
 test('toCanonicalDouyinUrl rejects non-numeric ids', () => {
   expect(toCanonicalDouyinUrl('')).toBeNull();
   expect(toCanonicalDouyinUrl('abc')).toBeNull();

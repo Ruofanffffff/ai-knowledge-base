@@ -86,6 +86,14 @@ function parseFavoriteItem(item) {
   };
 }
 
+function normalizeErrorCode(rawCode) {
+  const code = String(rawCode || '').trim();
+  if (!code) return 'DOUYIN_CLI_ERROR';
+  if (code === 'AUTH_REQUIRED') return 'DOUYIN_AUTH_REQUIRED';
+  if (code.startsWith('DOUYIN_')) return code;
+  return `DOUYIN_CLI_${code}`;
+}
+
 function parseFavoritesResponse(envelope) {
   if (!envelope || typeof envelope !== 'object') {
     throw new DouyinCliError('DOUYIN_CLI_BAD_OUTPUT', '抖音 CLI 返回了无法识别的数据');
@@ -93,7 +101,7 @@ function parseFavoritesResponse(envelope) {
 
   if (envelope.ok === false) {
     const error = envelope.error || {};
-    const code = String(error.code || error.err_no || 'DOUYIN_CLI_ERROR');
+    const code = normalizeErrorCode(error.code || error.err_no);
     const message = String(error.message || error.err_msg || '抖音 CLI 请求失败');
     throw new DouyinCliError(code, message, { logId: error.log_id || null });
   }
