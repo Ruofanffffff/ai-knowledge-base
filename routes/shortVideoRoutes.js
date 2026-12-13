@@ -5,6 +5,7 @@ const { authMiddleware, requirePermission } = require('../services/authService')
 const { normalizeUrl } = require('../services/shortVideo/shortVideoUrlService');
 const shortVideoDAL = require('../services/shortVideo/shortVideoDAL');
 const noteDAL = require('../services/notes/noteDAL');
+const { syncFavorites } = require('../services/shortVideo/douyinFavoritesSyncService');
 
 router.post('/ingest', authMiddleware, requirePermission('document:write'), async (req, res) => {
   try {
@@ -61,6 +62,41 @@ router.post('/ingest', authMiddleware, requirePermission('document:write'), asyn
       });
     }
     res.status(400).json({ success: false, error: msg });
+  }
+});
+
+router.post('/douyin/favorites/sync', authMiddleware, requirePermission('document:write'), async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) return res.status(401).json({ success: false, error: 'Unauthorized' });
+
+    const ownerId = String(process.env.DOUYIN_FAVORITES_OWNER_ID || '').trim();
+    const result = await syncFavorites({
+      userId,
+      ownerId,
+      count: req.body?.count,
+    });
+
+    shortVideoDAL.upsertDigestSetting(userId, {}).catch(() => {});
+    res.json({ success: true, data: result });
+  } catch (e) {
+    const code = String(e?.code || '');
+    const message = String(e?.message || e || '同步失败');
+    if (code === 'UNAUTHORIZED') return res.status(401).json({ success: false, error: 'Unauthorized' });
+    if (code === 'DOUYIN_ACCOUNT_FORBIDDEN') return res.status(403).json({ success: false, error: message, code });
+    if (code === 'DOUYIN_CLI_TIMEOUT') return res.status(504).json({ success: false, error: message, code });
+    if (
+      code === 'DOUYIN_FAVORITES_OWNER_NOT_CONFIGURED' ||
+      code === 'DOUYIN_CLI_DISABLED' ||
+      code === 'DOUYIN_CLI_NOT_FOUND' ||
+      code === 'DOUYIN_AUTH_REQUIRED'
+    ) {
+      return res.status(503).json({ success: false, error: message, code });
+    }
+    if (code.startsWith('DOUYIN_API_') || code.startsWith('DOUYIN_CLI_')) {
+      return res.status(502).json({ success: false, error: message, code });
+    }
+    res.status(500).json({ success: false, error: message, code: code || undefined });
   }
 });
 

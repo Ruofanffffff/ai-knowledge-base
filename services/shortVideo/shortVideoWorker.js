@@ -1,5 +1,5 @@
 const shortVideoDAL = require('./shortVideoDAL');
-const { fetchMeta } = require('./shortVideoMetaService');
+const { resolveMeta } = require('./shortVideoMetaResolver');
 const noteDAL = require('../notes/noteDAL');
 const transcriptService = require('./shortVideoTranscriptService');
 const pageExtractor = require('./shortVideoPageExtractor');
@@ -23,13 +23,7 @@ async function processOne(source) {
     error: null,
   });
 
-  const meta = await fetchMeta(source.normalizedUrl);
-  await shortVideoDAL.createArtifact({
-    sourceId,
-    kind: 'meta',
-    payload: JSON.stringify(meta),
-    metadata: { status: meta.status, finalUrl: meta.finalUrl },
-  });
+  const meta = await resolveMeta(source);
 
   await shortVideoDAL.updateSource(sourceId, {
     progress: { stage: 'extracting_text' },
@@ -38,7 +32,7 @@ async function processOne(source) {
   const level = String(source.ingestLevel || 'L0').toUpperCase();
   const preferSubtitles = level === 'L2' || level === 'L3';
   const doAsrFallback = level === 'L3';
-  const transcriptUrl = meta.finalUrl || source.originalUrl || source.normalizedUrl;
+  const transcriptUrl = meta.transcriptUrl || meta.finalUrl || source.originalUrl || source.normalizedUrl;
   let transcriptText = '';
   let transcriptMeta = null;
   let pageText = '';

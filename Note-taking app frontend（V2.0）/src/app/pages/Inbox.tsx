@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { motion } from 'motion/react';
-import { ArrowLeft, Check, Trash2, PenLine } from 'lucide-react';
+import { ArrowLeft, Check, Trash2, PenLine, RefreshCw } from 'lucide-react';
 import { ParticleBackground } from '../components/ParticleBackground';
 import { useNotes } from '../components/context/NoteContext';
 import { toast } from '../components/ui/Toast';
@@ -43,6 +43,8 @@ export function Inbox() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [videoSources, setVideoSources] = useState<ShortVideoSource[]>([]);
   const [hideInboxNoteIds, setHideInboxNoteIds] = useState<string[]>([]);
+  const [syncingFavorites, setSyncingFavorites] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
   const lastSeenNoteIdsRef = useRef<Set<string>>(new Set());
   const lastRefreshedAtRef = useRef<number>(0);
 
@@ -98,7 +100,7 @@ export function Inbox() {
       alive = false;
       clearInterval(t);
     };
-  }, [refreshNotes]);
+  }, [refreshNotes, refreshKey]);
 
   const archive = async (id: string) => {
     if (busyId) return;
@@ -154,6 +156,35 @@ export function Inbox() {
     }
   };
 
+  const syncDouyinFavorites = async () => {
+    if (syncingFavorites) return;
+    setSyncingFavorites(true);
+    const t = toast.loading('正在同步抖音收藏…');
+    try {
+      const res = await api.post('/short-videos/douyin/favorites/sync', { count: 10 });
+      const data = res?.data?.data || {};
+      const created = Array.isArray(data.created) ? data.created.length : 0;
+      const skipped = Array.isArray(data.skipped) ? data.skipped.length : 0;
+      toast.dismiss(t);
+      if (created > 0) {
+        toast.success(`已同步 ${created} 条收藏`, {
+          subtitle: skipped > 0 ? `跳过 ${skipped} 条已处理内容` : '正在后台转写并生成笔记',
+        });
+      } else {
+        toast.info('没有新的收藏需要同步', {
+          subtitle: skipped > 0 ? `已跳过 ${skipped} 条已处理内容` : undefined,
+        });
+      }
+      if (data.limited) toast.warning('今日导入次数已达上限，剩余收藏下次再同步');
+      setRefreshKey((key) => key + 1);
+    } catch (e: any) {
+      toast.dismiss(t);
+      toast.error(e?.response?.data?.error || e?.message || '同步失败');
+    } finally {
+      setSyncingFavorites(false);
+    }
+  };
+
   return (
     <div className="h-screen flex flex-col overflow-hidden relative" style={{ background: 'var(--hi-page-bg)' }}>
       <ParticleBackground count={60} />
@@ -181,6 +212,25 @@ export function Inbox() {
             <h1 className="truncate" style={{ color: 'var(--hi-text-primary)', fontSize: '18px', fontWeight: 900 }}>收件箱</h1>
             <p className="truncate" style={{ color: 'var(--hi-text-secondary)', fontSize: '11px' }}>未处理 {inboxNotes.length} 条</p>
           </div>
+          <motion.button
+            whileTap={{ scale: 0.97 }}
+            onClick={syncDouyinFavorites}
+            disabled={syncingFavorites}
+            title="同步最近 10 条抖音收藏"
+            className="ml-auto flex items-center gap-1.5 px-3 py-2 rounded-2xl"
+            style={{
+              background: 'rgba(99,102,241,0.10)',
+              border: '1px solid rgba(99,102,241,0.18)',
+              color: '#6366F1',
+              fontSize: '11.5px',
+              fontWeight: 900,
+              whiteSpace: 'nowrap',
+              opacity: syncingFavorites ? 0.6 : 1,
+            }}
+          >
+            <RefreshCw size={14} className={syncingFavorites ? 'animate-spin' : ''} />
+            {syncingFavorites ? '同步中' : '同步收藏'}
+          </motion.button>
         </div>
       </div>
 
