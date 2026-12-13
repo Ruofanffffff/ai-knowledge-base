@@ -726,6 +726,18 @@ app.use('/api', chatRoutes);
 const hibrainRoutes = require('./routes/hibrainRoutes');
 app.use('/api/hibrain', hibrainRoutes);
 
+// 思想画像（用户可编辑的思想记忆层）
+const thoughtMemoryRoutes = require('./routes/thoughtMemoryRoutes');
+app.use('/api/thought-memory', thoughtMemoryRoutes);
+
+// 轻仪式（今日一问 / 思想来信 / 晚间收尾）
+const ritualRoutes = require('./routes/ritualRoutes');
+app.use('/api/rituals', ritualRoutes);
+
+// 灵感孵化（24 小时回看 / 同主题缝合）
+const inspirationRoutes = require('./routes/inspirationRoutes');
+app.use('/api/inspiration', inspirationRoutes);
+
 // 附件路由
 const attachmentRoutes = require('./routes/attachmentRoutes');
 app.use('/api/attachments', attachmentRoutes);
@@ -2375,6 +2387,13 @@ app.post('/api/ai/search', authMiddleware, async (req, res) => {
         error: 'Query is required'
       });
     }
+
+    let thoughtProfile = '';
+    try {
+      thoughtProfile = await require('./services/thoughtMemoryService').getThoughtMemoriesForPrompt(userId);
+    } catch (error) {
+      console.error('Failed to load thought profile:', error);
+    }
     
     const safeParseJson = (value, fallback) => {
       if (value === null || value === undefined || value === '') return fallback;
@@ -2603,7 +2622,7 @@ app.post('/api/ai/search', authMiddleware, async (req, res) => {
 
 用户问题：${query}
 
-【检索到的知识库内容（含文档与思库笔记）】：
+${thoughtProfile ? `${thoughtProfile}\n` : ''}【检索到的知识库内容（含文档与思库笔记）】：
 ${knowledgeBaseContext}
 
 【联网搜索结果】：
@@ -2619,7 +2638,9 @@ ${webSearchContext}
 2. 如果知识库中有"AI内涝"等具体内容，必须详细引用其内容。
 3. 若引用来源，请在句末追加来源标注，格式为 [思库笔记:标题] 或 [文档:标题]。
 4. 语言通顺，逻辑清晰，不要暴露系统内部的思考过程。
-5. 直接给出最终答案。`;
+5. 直接给出最终答案。
+6. 若参考了【思想画像】，可以自然提及“你之前也提到过类似的…”，但思想画像是用户可修改的自我理解，不要当成诊断或定论。
+7. 不做心理诊断，不使用临床标签；遇到强烈痛苦或自伤表达时，先共情陪伴，再温和建议联系信任的人或专业心理援助。`;
     
     // 设置SSE响应头
     res.setHeader('Content-Type', 'text/event-stream');

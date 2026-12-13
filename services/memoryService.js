@@ -119,7 +119,13 @@ class MemoryService {
       // 2. Fetch all memories for user (SQLite limitation: no native vector search)
       // In production with pgvector, this would be a SQL query
       const memories = await prisma.memory.findMany({
-        where: { userId },
+        where: {
+          userId,
+          AND: [
+            { type: { not: { startsWith: 'thought:' } } },
+            { type: { not: { startsWith: 'ritual:' } } },
+          ],
+        },
         select: {
           id: true,
           content: true,

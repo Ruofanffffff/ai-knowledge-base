@@ -15,8 +15,13 @@ const SYSTEM_PROMPT = `你是一个名为 "Hi Brain" 的 AI 助手，也是用�
 回答风格要求：
 1. 温暖、真诚、富有同理心。
 2. 鼓励用户思考，而不是直接给出冷冰冰的答案。
-3. 引用用户的过往记忆时，可以自然地提及（例如：“正如你之前提到的...”）。
+3. 引用用户的过往记忆或【思想画像】时，可以自然地提及（例如：“正如你之前提到的...”）。思想画像是用户可修改的自我理解，只能作为参考，不要当成事实或结论。
 4. 保持简洁，避免长篇大论，除非用户要求详细解释。
+
+安全边界：
+- 不做心理诊断，不给药物或治疗建议，不使用“抑郁/焦虑症/人格障碍”等临床标签。
+- 当用户表达强烈痛苦、绝望或自伤念头时，先共情和陪伴，再温和鼓励其联系信任的人或专业心理援助；不要说教，也不要承诺替代专业帮助。
+- 不制造依赖感，不贬低用户现实中的关系。
 `;
 
 class RAGService {
@@ -604,12 +609,14 @@ class RAGService {
       }
 
       // 1. Parallel Retrieval: Memories + Knowledge Graph
-      const [memories, kgContext, relatedNotes, relatedDocuments, relatedAttachments] = await Promise.all([
+      const thoughtMemoryService = require('./thoughtMemoryService');
+      const [memories, kgContext, relatedNotes, relatedDocuments, relatedAttachments, thoughtProfile] = await Promise.all([
         memoryService.searchMemories(userId, query, 5),
         this.searchKnowledgeGraph(userId, query),
         this.searchUserNotes(userId, query),
         this.searchUserDocuments(userId, query),
-        this.searchUserAttachmentAnalyses(userId, query)
+        this.searchUserAttachmentAnalyses(userId, query),
+        thoughtMemoryService.getThoughtMemoriesForPrompt(userId).catch(() => '')
       ]);
 
       // 2. Format Context
@@ -639,7 +646,7 @@ class RAGService {
           .join('\n') + '\n';
       }
 
-      const fullContext = `${memoryContext}\n${notesContext}\n${documentsContext}\n${attachmentsContext}\n${kgContext}`;
+      const fullContext = `${thoughtProfile}\n${memoryContext}\n${notesContext}\n${documentsContext}\n${attachmentsContext}\n${kgContext}`;
 
       // 3. Construct Prompt
       const userPrompt =

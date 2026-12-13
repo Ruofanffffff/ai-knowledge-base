@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { motion } from 'motion/react';
-import { ArrowLeft, Check, Trash2, PenLine, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Check, Trash2, PenLine, RefreshCw, Clock } from 'lucide-react';
 import { ParticleBackground } from '../components/ParticleBackground';
 import { useNotes } from '../components/context/NoteContext';
 import { toast } from '../components/ui/Toast';
 import { api } from '../services/api';
+import { listStaleInspirations } from '../services/inspirationService';
 
 type ShortVideoSource = {
   id: string;
@@ -45,6 +46,7 @@ export function Inbox() {
   const [hideInboxNoteIds, setHideInboxNoteIds] = useState<string[]>([]);
   const [syncingFavorites, setSyncingFavorites] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [staleCount, setStaleCount] = useState(0);
   const lastSeenNoteIdsRef = useRef<Set<string>>(new Set());
   const lastRefreshedAtRef = useRef<number>(0);
 
@@ -101,6 +103,18 @@ export function Inbox() {
       clearInterval(t);
     };
   }, [refreshNotes, refreshKey]);
+
+  useEffect(() => {
+    let alive = true;
+    listStaleInspirations()
+      .then((items) => {
+        if (alive) setStaleCount(items.length);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [notes.length]);
 
   const archive = async (id: string) => {
     if (busyId) return;
@@ -235,6 +249,27 @@ export function Inbox() {
       </div>
 
       <div className="relative z-10 flex-1 overflow-y-auto px-4 py-4 pb-24">
+        {staleCount > 0 && (
+          <button
+            onClick={() => navigate('/review/today')}
+            className="w-full mb-4 p-3.5 rounded-3xl flex items-center gap-3 text-left"
+            style={{ background: 'rgba(245,158,11,0.07)', border: '1px solid rgba(245,158,11,0.18)' }}
+          >
+            <div className="w-9 h-9 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(245,158,11,0.12)' }}>
+              <Clock size={16} style={{ color: '#F59E0B' }} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p style={{ color: 'var(--hi-text-primary)', fontSize: '12.5px', fontWeight: 900 }}>
+                {staleCount} 条闪念已经放了 24 小时
+              </p>
+              <p style={{ color: 'var(--hi-text-secondary)', fontSize: '11px', marginTop: 2 }}>
+                不着急处理，去看看现在的你怎么想
+              </p>
+            </div>
+            <span style={{ color: '#B45309', fontSize: '11px', fontWeight: 800 }}>去回看</span>
+          </button>
+        )}
+
         {videoSources.length > 0 && (
           <div className="mb-4 p-4 rounded-3xl" style={{ background: 'rgba(99,102,241,0.06)', border: '1px solid rgba(99,102,241,0.14)', boxShadow: 'var(--hi-card-shadow)' }}>
             <p style={{ color: 'var(--hi-text-primary)', fontSize: '14px', fontWeight: 900 }}>短视频处理中</p>

@@ -18,6 +18,7 @@ const Messages = lazy(() => import("./pages/Messages").then(m => ({ default: m.M
 const ConversationDetail = lazy(() => import("./pages/ConversationDetail").then(m => ({ default: m.ConversationDetail })));
 const Inbox = lazy(() => import("./pages/Inbox").then(m => ({ default: m.Inbox })));
 const DailyReview = lazy(() => import("./pages/DailyReview").then(m => ({ default: m.DailyReview })));
+const ThoughtMemory = lazy(() => import("./pages/ThoughtMemory").then(m => ({ default: m.ThoughtMemory })));
 const MyHomepage = lazy(() => import("./pages/MyHomepage").then(m => ({ default: m.MyHomepage })));
 const ToastDemo = lazy(() => import("./pages/ToastDemo").then(m => ({ default: m.ToastDemo })));
 const WikiList = lazy(() => import("./pages/WikiList").then(m => ({ default: m.WikiList })));
@@ -36,6 +37,7 @@ export const router = createBrowserRouter([
       { path: "assistant", Component: HiBrain },
       { path: "inbox", Component: Inbox },
       { path: "review/today", Component: DailyReview },
+      { path: "memory", Component: ThoughtMemory },
       { path: "siku", Component: NoteList },
       { path: "siku/create", Component: NoteCreate },
       { path: "siku/:id", Component: NoteCreate },

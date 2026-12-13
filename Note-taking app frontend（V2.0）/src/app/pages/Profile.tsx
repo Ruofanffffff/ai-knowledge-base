@@ -17,6 +17,7 @@ import { BottomNav } from '../components/BottomNav';
 import { useNotes } from '../components/context/NoteContext';
 import { getUnreadCount } from '../services/messageStore';
 import { SubscriptionSection } from '../components/SubscriptionSection';
+import { SafetyResources } from '../components/SafetyResources';
 import { useTheme, type ThemeId as ThemeIdCtx } from '../components/context/ThemeContext';
 
 const AI_MODELS = [
@@ -178,6 +179,7 @@ export function Profile() {
   const { notes } = useNotes();
   const navigate = useNavigate();
   const [showModelPanel, setShowModelPanel] = useState(false);
+  const [showSafety, setShowSafety] = useState(false);
   const [unread, setUnread] = useState(0);
   const [navCircleOn, setNavCircleOn] = useState(false);
 
@@ -334,6 +336,25 @@ export function Profile() {
           <SubscriptionSection />
         </SettingSection>
 
+        {/* Thought Companion */}
+        <SettingSection title="思想陪伴">
+          <SettingRow
+            icon={<Sparkles size={18} style={{ color: '#8B5CF6' }} />}
+            label="思想画像"
+            desc="AI 对你的理解，可核对、可修改、可删除"
+            value="查看"
+            onClick={() => navigate('/memory')}
+          />
+          <div style={{ height: '1px', background: 'var(--hi-divider)', margin: '0 -4px' }} />
+          <SettingRow
+            icon={<ShieldCheck size={18} style={{ color: '#EC4899' }} />}
+            label="安全与支持"
+            desc="不做诊断，也不替代真实的人"
+            value="查看"
+            onClick={() => setShowSafety(true)}
+          />
+        </SettingSection>
+
         {/* AI Model */}
         <SettingSection title="AI 模型">
           <SettingRow
@@ -430,6 +451,42 @@ export function Profile() {
       {/* Model panel */}
       <AnimatePresence>
         {showModelPanel && <ModelPanel onClose={() => setShowModelPanel(false)} />}
+      </AnimatePresence>
+
+      {/* Safety & support */}
+      <AnimatePresence>
+        {showSafety && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[200] flex items-end justify-center"
+            style={{ background: 'var(--hi-overlay)', backdropFilter: 'blur(8px)' }}
+            onClick={() => setShowSafety(false)}
+          >
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 280 }}
+              className="w-full max-w-lg rounded-t-[28px] p-5 pb-8"
+              style={{ background: 'var(--hi-sheet-bg)', paddingBottom: 'calc(env(safe-area-inset-bottom) + 24px)' }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <p style={{ color: 'var(--hi-text-primary)', fontSize: '16px', fontWeight: 900 }}>安全与支持</p>
+                <button
+                  onClick={() => setShowSafety(false)}
+                  className="w-8 h-8 rounded-full flex items-center justify-center"
+                  style={{ background: 'var(--hi-chip-bg)' }}
+                >
+                  <X size={16} style={{ color: 'var(--hi-text-secondary)' }} />
+                </button>
+              </div>
+              <SafetyResources defaultOpen />
+            </motion.div>
+          </motion.div>
+        )}
       </AnimatePresence>
 
       <BottomNav />

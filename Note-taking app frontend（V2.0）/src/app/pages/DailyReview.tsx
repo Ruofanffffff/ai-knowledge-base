@@ -1,11 +1,26 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { motion } from 'motion/react';
-import { ArrowLeft, Check, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, Trash2, Sparkles, Moon, Mail, Wand2, Send } from 'lucide-react';
 import { ParticleBackground } from '../components/ParticleBackground';
 import { useNotes } from '../components/context/NoteContext';
 import { toast } from '../components/ui/Toast';
 import { api } from '../services/api';
+import {
+  getTodayQuestion,
+  getWeeklyLetter,
+  completeEvening,
+  EVENING_STATES,
+  type TodayQuestion,
+  type WeeklyLetter,
+  type EveningState,
+} from '../services/ritualService';
+import {
+  listStaleInspirations,
+  followUpInspiration,
+  mergeInspirations,
+  type StaleInspiration,
+} from '../services/inspirationService';
 
 type ShortVideoDigest = {
   id: string;
@@ -45,9 +60,30 @@ function stripHtmlToPlainText(raw: unknown): string {
 
 export function DailyReview() {
   const navigate = useNavigate();
-  const { notes, updateNote, deleteNote } = useNotes();
+  const { notes, addNote, updateNote, deleteNote, refreshNotes } = useNotes();
   const [busy, setBusy] = useState(false);
   const [digest, setDigest] = useState<ShortVideoDigest | null>(null);
+
+  const [todayQuestion, setTodayQuestion] = useState<TodayQuestion | null>(null);
+  const [questionLoading, setQuestionLoading] = useState(true);
+  const [questionAnswer, setQuestionAnswer] = useState('');
+  const [questionSaving, setQuestionSaving] = useState(false);
+
+  const [eveningThought, setEveningThought] = useState('');
+  const [eveningState, setEveningState] = useState<EveningState>('平静');
+  const [eveningEcho, setEveningEcho] = useState('');
+  const [eveningBusy, setEveningBusy] = useState(false);
+
+  const [letter, setLetter] = useState<WeeklyLetter | null>(null);
+  const [letterOpen, setLetterOpen] = useState(false);
+  const [letterBusy, setLetterBusy] = useState(false);
+
+  const [stale, setStale] = useState<StaleInspiration[]>([]);
+  const [selectedStale, setSelectedStale] = useState<string[]>([]);
+  const [followUpId, setFollowUpId] = useState<string | null>(null);
+  const [followUpText, setFollowUpText] = useState('');
+  const [followUpBusy, setFollowUpBusy] = useState(false);
+  const [mergeBusy, setMergeBusy] = useState(false);
 
   const todayStart = useMemo(() => startOfDay(Date.now()), []);
 
@@ -68,6 +104,26 @@ export function DailyReview() {
       } catch {}
     };
     load();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const q = await getTodayQuestion();
+        if (alive) setTodayQuestion(q);
+      } catch {}
+      if (alive) setQuestionLoading(false);
+    })();
+    (async () => {
+      try {
+        const items = await listStaleInspirations();
+        if (alive) setStale(items);
+      } catch {}
+    })();
     return () => {
       alive = false;
     };
@@ -109,6 +165,95 @@ export function DailyReview() {
     }
   };
 
+  const saveQuestionAnswer = async () => {
+    const text = questionAnswer.trim();
+    if (!text || questionSaving) return;
+    setQuestionSaving(true);
+    try {
+      await addNote({ content: text, type: 'text', status: 'inbox', tags: ['今日一问'], sourceType: 'manual' });
+      setQuestionAnswer('');
+      toast.save('已放进收件箱');
+    } catch (e: any) {
+      toast.error(e?.message || '保存失败');
+    } finally {
+      setQuestionSaving(false);
+    }
+  };
+
+  const submitEvening = async () => {
+    const text = eveningThought.trim();
+    if (!text || eveningBusy) return;
+    setEveningBusy(true);
+    try {
+      const result = await completeEvening({ thought: text, state: eveningState });
+      setEveningEcho(result.echo || '收好了。今天到这里也可以。');
+      setEveningThought('');
+      await refreshNotes();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error || e?.message || '收尾失败');
+    } finally {
+      setEveningBusy(false);
+    }
+  };
+
+  const loadWeeklyLetter = async () => {
+    if (letterOpen || letterBusy) {
+      setLetterOpen((v) => !v);
+      return;
+    }
+    setLetterBusy(true);
+    try {
+      const data = await getWeeklyLetter();
+      setLetter(data);
+      setLetterOpen(true);
+    } catch {
+      toast.error('思想来信暂时不可用');
+    } finally {
+      setLetterBusy(false);
+    }
+  };
+
+  const toggleStale = (id: string) => {
+    setSelectedStale((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const submitFollowUp = async (item: StaleInspiration) => {
+    const text = followUpText.trim();
+    if (!text || followUpBusy) return;
+    setFollowUpBusy(true);
+    try {
+      await followUpInspiration(item.id, text);
+      setStale((prev) => prev.filter((row) => row.id !== item.id));
+      setSelectedStale((prev) => prev.filter((id) => id !== item.id));
+      setFollowUpId(null);
+      setFollowUpText('');
+      await refreshNotes();
+      toast.save('回看已保存');
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error || e?.message || '保存回看失败');
+    } finally {
+      setFollowUpBusy(false);
+    }
+  };
+
+  const mergeSelected = async () => {
+    if (mergeBusy || selectedStale.length < 2) return;
+    setMergeBusy(true);
+    try {
+      const result = await mergeInspirations(selectedStale);
+      setStale((prev) => prev.filter((row) => !selectedStale.includes(row.id)));
+      setSelectedStale([]);
+      await refreshNotes();
+      toast.success(`已缝成《${result.title}》`);
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error || e?.message || '缝合失败');
+    } finally {
+      setMergeBusy(false);
+    }
+  };
+
   return (
     <div className="h-screen flex flex-col overflow-hidden relative" style={{ background: 'var(--hi-page-bg)' }}>
       <ParticleBackground count={60} />
@@ -142,6 +287,197 @@ export function DailyReview() {
       </div>
 
       <div className="relative z-10 flex-1 overflow-y-auto px-4 py-4 pb-24">
+        <div className="mb-4 p-4 rounded-3xl" style={{ background: 'linear-gradient(135deg, rgba(99,102,241,0.10), rgba(139,92,246,0.06))', border: '1px solid rgba(99,102,241,0.16)' }}>
+          <div className="flex items-center gap-2">
+            <Sparkles size={15} style={{ color: '#6366F1' }} />
+            <p style={{ color: 'var(--hi-text-primary)', fontSize: '12.5px', fontWeight: 900 }}>今日一问</p>
+          </div>
+          {questionLoading ? (
+            <p style={{ color: 'var(--hi-text-secondary)', fontSize: '12px', marginTop: 8 }}>正在从你的笔记里找一个线索…</p>
+          ) : (
+            <>
+              <p style={{ color: 'var(--hi-text-primary)', fontSize: '14px', fontWeight: 800, marginTop: 8, lineHeight: 1.6 }}>
+                {todayQuestion?.question || '今天有什么事情，让你停顿了一下？'}
+              </p>
+              <textarea
+                value={questionAnswer}
+                onChange={(e) => setQuestionAnswer(e.target.value)}
+                placeholder="想说什么就写一句，不必完整"
+                rows={2}
+                className="w-full mt-3 px-3 py-2.5 rounded-2xl outline-none resize-none"
+                style={{ background: 'rgba(255,255,255,0.7)', color: 'var(--hi-text-primary)', fontSize: '12.5px', lineHeight: 1.6, border: '1px solid rgba(99,102,241,0.14)' }}
+              />
+              <div className="mt-2 flex justify-end">
+                <button
+                  onClick={saveQuestionAnswer}
+                  disabled={questionSaving || !questionAnswer.trim()}
+                  className="px-4 py-2 rounded-xl flex items-center gap-1.5"
+                  style={{ background: questionAnswer.trim() ? '#6366F1' : 'var(--hi-chip-bg)', color: questionAnswer.trim() ? 'white' : 'var(--hi-text-tertiary)', fontSize: '11.5px', fontWeight: 900 }}
+                >
+                  <Send size={13} />
+                  {questionSaving ? '保存中' : '记下'}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="mb-4 p-4 rounded-3xl" style={{ background: 'var(--hi-card-bg)', border: '1px solid var(--hi-card-border)', boxShadow: 'var(--hi-card-shadow)' }}>
+          <div className="flex items-center gap-2">
+            <Moon size={15} style={{ color: '#8B5CF6' }} />
+            <p style={{ color: 'var(--hi-text-primary)', fontSize: '12.5px', fontWeight: 900 }}>30 秒晚间收尾</p>
+            <p style={{ color: 'var(--hi-text-tertiary)', fontSize: '10.5px', marginLeft: 'auto' }}>不打卡，不攒连续天数</p>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {EVENING_STATES.map((s) => {
+              const active = eveningState === s;
+              return (
+                <button
+                  key={s}
+                  onClick={() => setEveningState(s)}
+                  className="px-3 py-1 rounded-full"
+                  style={{ background: active ? 'rgba(139,92,246,0.14)' : 'var(--hi-chip-bg)', border: `1px solid ${active ? 'rgba(139,92,246,0.35)' : 'transparent'}`, color: active ? '#8B5CF6' : 'var(--hi-text-secondary)', fontSize: '11px', fontWeight: 800 }}
+                >
+                  {s}
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-3 flex items-end gap-2">
+            <textarea
+              value={eveningThought}
+              onChange={(e) => setEveningThought(e.target.value)}
+              placeholder="今天留下一个念头就够了"
+              rows={2}
+              className="flex-1 px-3 py-2.5 rounded-2xl outline-none resize-none"
+              style={{ background: 'var(--hi-input-bg)', color: 'var(--hi-text-primary)', fontSize: '12.5px', lineHeight: 1.6, border: '1px solid var(--hi-card-border)' }}
+            />
+            <button
+              onClick={submitEvening}
+              disabled={eveningBusy || !eveningThought.trim()}
+              className="px-4 py-2.5 rounded-2xl"
+              style={{ background: eveningThought.trim() ? 'linear-gradient(135deg, #8B5CF6, #6366F1)' : 'var(--hi-chip-bg)', color: eveningThought.trim() ? 'white' : 'var(--hi-text-tertiary)', fontSize: '12px', fontWeight: 900, opacity: eveningBusy ? 0.7 : 1 }}
+            >
+              {eveningBusy ? '收尾中' : '收尾'}
+            </button>
+          </div>
+          {eveningEcho && (
+            <p className="mt-3 p-3 rounded-2xl" style={{ background: 'rgba(139,92,246,0.06)', color: 'var(--hi-text-secondary)', fontSize: '12px', lineHeight: 1.65 }}>
+              {eveningEcho}
+            </p>
+          )}
+        </div>
+
+        <div className="mb-4 p-4 rounded-3xl" style={{ background: 'var(--hi-card-bg)', border: '1px solid var(--hi-card-border)', boxShadow: 'var(--hi-card-shadow)' }}>
+          <button className="w-full flex items-center gap-2" onClick={loadWeeklyLetter}>
+            <Mail size={15} style={{ color: '#10B981' }} />
+            <p style={{ color: 'var(--hi-text-primary)', fontSize: '12.5px', fontWeight: 900 }}>本周思想来信</p>
+            <p style={{ color: 'var(--hi-text-tertiary)', fontSize: '10.5px', marginLeft: 'auto' }}>
+              {letterBusy ? '正在写…' : letterOpen ? '收起' : '展开'}
+            </p>
+          </button>
+          {letterOpen && (
+            letter?.letter ? (
+              <div className="mt-3">
+                <p style={{ color: 'var(--hi-text-primary)', fontSize: '13px', fontWeight: 900 }}>{letter.title}</p>
+                <p style={{ color: 'var(--hi-text-secondary)', fontSize: '12px', marginTop: 6, lineHeight: 1.75, whiteSpace: 'pre-wrap' }}>
+                  {letter.letter}
+                </p>
+                <p style={{ color: 'var(--hi-text-tertiary)', fontSize: '10.5px', marginTop: 8 }}>来自这一周的 {letter.noteCount} 条笔记</p>
+              </div>
+            ) : (
+              <p style={{ color: 'var(--hi-text-secondary)', fontSize: '12px', marginTop: 8, lineHeight: 1.6 }}>
+                这一周还没有足够的笔记。等你想写的时候，再来看看。
+              </p>
+            )
+          )}
+        </div>
+
+        {stale.length > 0 && (
+          <div className="mb-4 p-4 rounded-3xl" style={{ background: 'rgba(245,158,11,0.06)', border: '1px solid rgba(245,158,11,0.16)' }}>
+            <div className="flex items-center gap-2">
+              <Wand2 size={15} style={{ color: '#F59E0B' }} />
+              <p style={{ color: 'var(--hi-text-primary)', fontSize: '12.5px', fontWeight: 900 }}>放了 24 小时的闪念</p>
+              <p style={{ color: 'var(--hi-text-tertiary)', fontSize: '10.5px', marginLeft: 'auto' }}>{stale.length} 条</p>
+            </div>
+            <p style={{ color: 'var(--hi-text-secondary)', fontSize: '11.5px', marginTop: 5, lineHeight: 1.6 }}>
+              不用急着处理。挑一条问问自己：现在你怎么看？
+            </p>
+            <div className="mt-3 space-y-2.5">
+              {stale.slice(0, 4).map((item) => {
+                const selected = selectedStale.includes(item.id);
+                return (
+                  <div key={item.id} className="p-3 rounded-2xl" style={{ background: 'rgba(255,255,255,0.6)', border: '1px solid rgba(245,158,11,0.12)' }}>
+                    <div className="flex items-start gap-2">
+                      <button
+                        onClick={() => toggleStale(item.id)}
+                        className="mt-0.5 w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0"
+                        style={{ background: selected ? '#F59E0B' : 'rgba(0,0,0,0.04)', border: `1px solid ${selected ? '#F59E0B' : 'rgba(0,0,0,0.12)'}` }}
+                      >
+                        {selected && <Check size={12} style={{ color: 'white' }} />}
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <p style={{ color: 'var(--hi-text-primary)', fontSize: '12px', lineHeight: 1.6 }}>
+                          {item.excerpt || '无内容'}
+                        </p>
+                        <p style={{ color: 'var(--hi-text-tertiary)', fontSize: '10.5px', marginTop: 4 }}>
+                          已放置 {Math.floor(item.ageHours / 24) > 0 ? `${Math.floor(item.ageHours / 24)} 天` : `${item.ageHours} 小时`}
+                        </p>
+                        {followUpId === item.id ? (
+                          <div className="mt-2">
+                            <textarea
+                              value={followUpText}
+                              onChange={(e) => setFollowUpText(e.target.value)}
+                              placeholder="现在再看，你的想法有变化吗？"
+                              rows={2}
+                              className="w-full px-3 py-2 rounded-xl outline-none resize-none"
+                              style={{ background: 'white', color: 'var(--hi-text-primary)', fontSize: '12px', lineHeight: 1.6, border: '1px solid rgba(245,158,11,0.2)' }}
+                            />
+                            <div className="mt-2 flex justify-end gap-2">
+                              <button
+                                onClick={() => { setFollowUpId(null); setFollowUpText(''); }}
+                                className="px-3 py-1.5 rounded-lg"
+                                style={{ background: 'var(--hi-chip-bg)', color: 'var(--hi-text-secondary)', fontSize: '11px', fontWeight: 700 }}
+                              >
+                                取消
+                              </button>
+                              <button
+                                onClick={() => submitFollowUp(item)}
+                                disabled={followUpBusy || !followUpText.trim()}
+                                className="px-3 py-1.5 rounded-lg"
+                                style={{ background: followUpText.trim() ? '#F59E0B' : 'var(--hi-chip-bg)', color: followUpText.trim() ? 'white' : 'var(--hi-text-tertiary)', fontSize: '11px', fontWeight: 800 }}
+                              >
+                                {followUpBusy ? '保存中' : '记下'}
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => { setFollowUpId(item.id); setFollowUpText(''); }}
+                            className="mt-2 px-3 py-1.5 rounded-lg"
+                            style={{ background: 'rgba(245,158,11,0.10)', color: '#B45309', fontSize: '11px', fontWeight: 800 }}
+                          >
+                            现在你怎么看？
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <button
+              onClick={mergeSelected}
+              disabled={mergeBusy || selectedStale.length < 2}
+              className="mt-3 w-full py-2.5 rounded-2xl flex items-center justify-center gap-2"
+              style={{ background: selectedStale.length >= 2 ? 'linear-gradient(135deg, #F59E0B, #FBBF24)' : 'var(--hi-chip-bg)', color: selectedStale.length >= 2 ? 'white' : 'var(--hi-text-tertiary)', fontSize: '12px', fontWeight: 900, opacity: mergeBusy ? 0.7 : 1 }}
+            >
+              <Wand2 size={14} />
+              {mergeBusy ? '正在缝合…' : `把选中的 ${selectedStale.length || 0} 条缝成一篇`}
+            </button>
+          </div>
+        )}
+
         {digest?.content?.topics?.length ? (
           <div className="mb-4 p-4 rounded-3xl" style={{ background: 'rgba(139,92,246,0.06)', border: '1px solid rgba(139,92,246,0.14)', boxShadow: 'var(--hi-card-shadow)' }}>
             <p style={{ color: 'var(--hi-text-primary)', fontSize: '14px', fontWeight: 900 }}>今日主题串联</p>
