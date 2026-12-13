@@ -36,19 +36,25 @@ export class ShisiSpeechBridge {
         this.emit('error', '未获得麦克风权限');
         return;
       }
-      this.startEngine(language);
+      this.startEngine(language).catch((err: BusinessError) => {
+        this.emit('error', err.message || '语音识别初始化失败');
+      });
     }).catch((err: BusinessError) => {
       this.emit('error', err.message || '麦克风权限申请失败');
     });
   }
 
   stopSpeech(): void {
-    if (this.engine === null || !this.sessionId) {
+    const engine = this.engine;
+    if (engine === null || !this.sessionId) {
       return;
     }
-    this.engine.finish(this.sessionId).catch((err: BusinessError) => {
-      this.emit('error', err.message || '停止语音识别失败');
-    });
+    try {
+      engine.finish(this.sessionId);
+    } catch (err) {
+      const error = err as BusinessError;
+      this.emit('error', error.message || '停止语音识别失败');
+    }
   }
 
   getPlatformInfo(): string {
@@ -69,26 +75,28 @@ export class ShisiSpeechBridge {
     });
   }
 
-  private startEngine(language: string): void {
+  private async startEngine(language: string): Promise<void> {
     try {
-      if (this.engine === null) {
-        const extraParams: Record<string, Object> = {
-          'language': language || 'zh-CN',
-          'online': 0
+      let engine = this.engine;
+      if (engine === null) {
+        const params: speechRecognizer.CreateEngineParams = {
+          language: language || 'zh-CN',
+          online: 0
         };
-        this.engine = speechRecognizer.createEngine(extraParams);
-        this.engine.setListener({
+        engine = await speechRecognizer.createEngine(params);
+        this.engine = engine;
+        engine.setListener({
           onStart: (sessionId: string, eventMessage: string) => {
             this.emit('start', '');
           },
           onEvent: (sessionId: string, eventCode: number, eventMessage: string) => {
           },
-          onResult: (sessionId: string, result: speechRecognizer.SpeechRecognitionResult, isLast: boolean) => {
+          onResult: (sessionId: string, result: speechRecognizer.SpeechRecognitionResult) => {
             const text = this.pickText(result);
             if (!text) {
               return;
             }
-            this.emit(isLast ? 'final' : 'partial', text);
+            this.emit(result.isLast ? 'final' : 'partial', text);
           },
           onComplete: (sessionId: string, eventMessage: string) => {
             this.emit('end', '');
@@ -100,8 +108,10 @@ export class ShisiSpeechBridge {
       }
 
       if (this.sessionId) {
-        this.engine.finish(this.sessionId).catch(() => {
-        });
+        try {
+          engine.finish(this.sessionId);
+        } catch (err) {
+        }
       }
 
       this.sessionId = `${Date.now()}`;
@@ -111,7 +121,7 @@ export class ShisiSpeechBridge {
         soundChannel: 1,
         sampleBit: 16
       };
-      this.engine.startListening({
+      engine.startListening({
         sessionId: this.sessionId,
         audioInfo: audioInfo
       });

@@ -9,7 +9,7 @@ struct Index {
   private bridge: ShisiSpeechBridge | null = null;
 
   aboutToAppear(): void {
-    const context = getContext(this) as common.UIAbilityContext;
+    const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
     this.bridge = new ShisiSpeechBridge(this.controller, context);
   }
 

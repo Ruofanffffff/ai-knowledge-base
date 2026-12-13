@@ -2,7 +2,7 @@
 
 ## 目标
 
-在 `Note-taking app frontend（V2.0）/harmony/` 新增可安装的 HarmonyOS NEXT HAP：
+在仓库根 `shisi-harmony/` 新增可安装的 HarmonyOS NEXT HAP（独立于含中文括号的前端目录，因 hvigor 不接受非 ASCII 路径）：
 - 复用现有 React 前端，通过 ArkWeb 加载打包进 `rawfile/www/` 的静态资源。
 - 保留语音输入：ArkTS 侧用 Core Speech Kit 离线识别，经 `javaScriptProxy` 桥回传文本。
 - 数据仍走现有后端 `http://120.26.35.225:3000/api`。
@@ -34,18 +34,19 @@
 
 ## 构建流程
 
-1. `npm run build:harmony` 或在 `harmony/scripts/sync-web.sh` 中完成构建与拷贝。
-2. DevEco Studio 打开 `harmony/`，Sync。
+1. `npm run build:harmony`，或执行 `shisi-harmony/scripts/sync-web.sh` 完成构建与拷贝。
+2. DevEco Studio 打开 `shisi-harmony/`，Sync。
 3. 登录华为账号，自动签名（debug）。
 4. Build HAP，`hdc install` 到 HarmonyOS NEXT 真机。
 
 ## 验证
 
 - 本地：Vite harmony 构建成功、相对资源路径、hash 路由（浏览器验证）。
-- 待真机：ArkTS 编译、Core Speech Kit 识别、桥事件回填、HTTP/CORS。
-- 风险：本机无 DevEco/SDK，首次编译可能需要按实际 API 版本修正少量 ArkTS 签名或工程配置。
+- ArkTS：DevEco Studio 26.0.1（API 26）下 `assembleHap` 编译通过，产物 `entry-default-unsigned.hap`（含 `rawfile/www`）。
+- 待真机：自动签名后安装、Core Speech Kit 识别、桥事件回填、HTTP/CORS。
+- 已知约束：hvigor 拒绝中文全角括号路径；`createEngine` 在 API 26 为 Promise 且 `finish()` 同步返回；`getContext` 已废弃，改用 `UIContext.getHostContext()`。
 
 ## 发布边界
 
 - 不改后端；安卓 3.11.0 包不受影响。
-- 代码与鸿蒙工程推送到 `KnowlegeGraghpy`；HAP 产物待工具链就绪后补上。
+- 代码与鸿蒙工程（`shisi-harmony/`）推送到 `KnowlegeGraghpy`；签名 HAP 需华为账号登录 DevEco 自动签名后补上。
