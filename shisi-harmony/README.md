@@ -12,8 +12,10 @@
 bash shisi-harmony/scripts/sync-web.sh
 ```
 
-脚本会在 `Note-taking app frontend（V2.0）/` 运行 `npm run build:harmony`（hash 路由 + 相对资源路径），并把产物复制到
+脚本会在 `Note-taking app frontend（V2.0）/` 运行 `npm run build:harmony`（hash 路由 + 相对资源路径 + `vite-plugin-singlefile` 单文件内联），并把产物复制到
 `shisi-harmony/entry/src/main/resources/rawfile/www/`。每次改完前端都要重新执行。
+
+> ArkWeb 以 `resource://rawfile` 加载页面时 origin 为 `null`，ES module 子资源会被 CORS 拦截导致白屏，因此鸿蒙构建必须打成单文件 HTML。
 
 ## 2. 安装 DevEco Studio
 
@@ -41,17 +43,13 @@ export DEVECO_SDK_HOME=/Applications/DevEco-Studio.app/Contents/sdk
 
 ## 4. 签名与安装
 
-本机没有华为签名证书，命令行只能产出 `entry-default-unsigned.hap`，**无法直接装到真机**。签名必须由 DevEco 用华为账号完成：
+首次需要由 DevEco 用华为账号完成自动签名（`File > Project Structure > Signing Configs`，勾选 **Automatically generate signature**）。签名材料由 DevEco 写入本机 `~/.ohos/config/` 和工程内 `.sign/sign-config.json5`（已 gitignore），`build-profile.json5` 不再保存证书路径或密码。
 
-1. 用 DevEco 打开 `shisi-harmony/`，右上角登录华为账号。
-2. `File > Project Structure > Signing Configs`，勾选 **Automatically generate signature**，等待自动生成并应用。
-3. `Build > Build Hap(s)/APP(s) > Build Hap(s)`。
-4. 产物通常在：
-   `entry/build/default/outputs/default/entry-default-signed.hap`
-5. 安装：
-   ```bash
-   hdc install -r entry/build/default/outputs/default/entry-default-signed.hap
-   ```
+完成一次自动签名后，上面的命令行即可直接产出 `entry-default-signed.hap`，安装：
+
+```bash
+hdc install -r entry/build/default/outputs/default/entry-default-signed.hap
+```
 
 首次自动签名需要联网并在 AGC 注册调试设备。上架应用市场需要另外创建发布证书/Profile。
 
@@ -59,5 +57,6 @@ export DEVECO_SDK_HOME=/Applications/DevEco-Studio.app/Contents/sdk
 
 - 数据接口是明文 `http://120.26.35.225:3000/api`，工程已允许 cleartext；后续建议切 HTTPS。
 - 语音走 Core Speech Kit 离线识别；机型不支持或权限被拒时，语音按钮会提示错误，可改用键盘输入。
+- Core Speech Kit 的 `online` 参数 **1 表示离线模式**（目前唯一支持的模式）；传 0 会报 `Asr CreateEngineParams is wrong!`。工程使用 `online: 1` 与 `recognizerMode: 'long'` 支持连续听写，用户再次点击“捕捉”结束。
 - 当前 API 26 的 `createEngine` 为异步 Promise；工程按 API 26 签名实现，兼容 5.0.0(12) 及以上。
 - 安卓 3.11.0 包不受影响。

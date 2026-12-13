@@ -2,6 +2,7 @@ import { defineConfig } from 'vite'
 import path from 'path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import { viteSingleFile } from 'vite-plugin-singlefile'
 
 const isHarmonyTarget = process.env.VITE_TARGET === 'harmony'
 
@@ -11,6 +12,9 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    // resource://rawfile 页面是 origin null，模块子资源会被 CORS 拦截，
+    // 鸿蒙构建内联成单文件 HTML。
+    ...(isHarmonyTarget ? [viteSingleFile()] : []),
   ],
   resolve: {
     // Deduplicate React so every package (motion, tiptap, etc.)
@@ -46,15 +50,17 @@ export default defineConfig({
 
   assetsInclude: ['**/*.svg', '**/*.csv'],
 
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          'vendor-react': ['react', 'react-dom', 'react-router'],
-          'vendor-ui': ['lucide-react', 'motion'],
-          'vendor-editor': ['@tiptap/core', '@tiptap/starter-kit', '@tiptap/react'],
+  build: isHarmonyTarget
+    ? {}
+    : {
+        rollupOptions: {
+          output: {
+            manualChunks: {
+              'vendor-react': ['react', 'react-dom', 'react-router'],
+              'vendor-ui': ['lucide-react', 'motion'],
+              'vendor-editor': ['@tiptap/core', '@tiptap/starter-kit', '@tiptap/react'],
+            }
+          }
         }
-      }
-    }
-  },
+      },
 })

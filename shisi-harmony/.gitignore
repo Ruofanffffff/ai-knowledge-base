@@ -7,3 +7,4 @@ entry/.preview/
 entry/src/main/resources/rawfile/www/
 dist-harmony/
 local.properties
+.sign/

@@ -826,6 +826,7 @@ export class SpeechService {
     let lastFinal = '';
     let hardTimeout: any = null;
     let stopTimer: any = null;
+    let stopResolve: (() => void) | null = null;
     let onSpeechEvent: ((kind: string, payloadJson?: string) => void) | null = null;
 
     const cleanup = () => {
@@ -838,6 +839,8 @@ export class SpeechService {
           (window as any).__shisiSpeechEvent = undefined;
         }
       } catch {}
+      try { stopResolve?.(); } catch {}
+      stopResolve = null;
       callbacks.onListeningChange?.(false);
     };
 
@@ -876,7 +879,6 @@ export class SpeechService {
           lastFinal = text;
           callbacks.onFinal?.(text);
         }
-        callbacks.onListeningChange?.(false);
         return;
       }
       if (kind === 'end') {
@@ -904,9 +906,13 @@ export class SpeechService {
 
     const stop = async () => {
       if (cleanedUp) return;
+      // 原生 finish() 会先回传 final，再触发 onComplete('end')；等收到 end 或超时再收尾，
+      // 避免调用方在 final 到达前读取到空文本。
+      const waitDone = new Promise<void>((resolve) => { stopResolve = resolve; });
+      callbacks.onListeningChange?.(false);
       try { bridge.stopSpeech(); } catch {}
-      // 留一点时间让原生侧把最后一次 final 结果送回来。
-      stopTimer = setTimeout(() => finish(), 900);
+      stopTimer = setTimeout(() => finish(), 1500);
+      await waitDone;
     };
 
     try {

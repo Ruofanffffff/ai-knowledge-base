@@ -16,7 +16,8 @@
 
 ## Web 侧改动
 
-- `vite.config.ts`：`VITE_TARGET=harmony` 时 `base: './'`。
+- `vite.config.ts`：`VITE_TARGET=harmony` 时 `base: './'`，并启用 `vite-plugin-singlefile` 把 JS/CSS 内联进单个 HTML。
+  原因：ArkWeb `resource://rawfile` 页面 origin 为 `null`，ES module 子资源会被 CORS 拦截，多文件产物会白屏。
 - `package.json`：新增 `build:harmony`，输出 `dist-harmony`。
 - `routes.ts`：鸿蒙构建使用 `createHashRouter`，其余平台保持 `createBrowserRouter`。
 - `speechService.ts`：新增 `harmony` provider，优先检测 `window.shisiHarmony` 桥；
@@ -42,11 +43,12 @@
 ## 验证
 
 - 本地：Vite harmony 构建成功、相对资源路径、hash 路由（浏览器验证）。
-- ArkTS：DevEco Studio 26.0.1（API 26）下 `assembleHap` 编译通过，产物 `entry-default-unsigned.hap`（含 `rawfile/www`）。
-- 待真机：自动签名后安装、Core Speech Kit 识别、桥事件回填、HTTP/CORS。
-- 已知约束：hvigor 拒绝中文全角括号路径；`createEngine` 在 API 26 为 Promise 且 `finish()` 同步返回；`getContext` 已废弃，改用 `UIContext.getHostContext()`。
+- ArkTS：DevEco Studio 26.0.1（API 26）下 `assembleHap` 编译通过，产物 `entry-default-signed.hap`（含 `rawfile/www`）。
+- 真机已验证：签名 HAP 安装启动、单文件 HTML 无白屏；`window.shisiHarmony` 注入且 `getPlatformInfo` 返回 `3.11.0`；从 `origin: null` 页面请求 `http://120.26.35.225:3000/api/health` 返回 200（CORS、明文 HTTP 均正常）；麦克风授权、`setListener`、`StartRecognizer` 均成功；原生 `start`/`partial`/`final`/`end` 事件经 `runJavaScript` 回填录音面板。
+- 待人工：真实说话识别出文本（远程无法向手机麦克风注入语音）。
+- 已知约束：hvigor 拒绝中文全角括号路径；`createEngine` 在 API 26 为 Promise 且 `finish()` 同步返回；`getContext` 已废弃，改用 `UIContext.getHostContext()`；Core Speech Kit 的 `online` 必须为 `1`（离线模式，唯一支持），传 0 报 `Asr CreateEngineParams is wrong!`。
 
 ## 发布边界
 
 - 不改后端；安卓 3.11.0 包不受影响。
-- 代码与鸿蒙工程（`shisi-harmony/`）推送到 `KnowlegeGraghpy`；签名 HAP 需华为账号登录 DevEco 自动签名后补上。
+- 代码与鸿蒙工程（`shisi-harmony/`）推送到 `KnowlegeGraghpy`；签名材料保存在本机 `~/.ohos/config/` 与 `.sign/sign-config.json5`（gitignore），不入库。

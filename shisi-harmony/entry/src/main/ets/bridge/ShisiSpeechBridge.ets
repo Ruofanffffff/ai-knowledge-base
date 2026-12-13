@@ -81,7 +81,12 @@ export class ShisiSpeechBridge {
       if (engine === null) {
         const params: speechRecognizer.CreateEngineParams = {
           language: language || 'zh-CN',
-          online: 0
+          // 1 = offline recognition, the only mode Core Speech Kit supports.
+          online: 1,
+          extraParams: {
+            'locate': 'CN',
+            'recognizerMode': 'long'
+          }
         };
         engine = await speechRecognizer.createEngine(params);
         this.engine = engine;
