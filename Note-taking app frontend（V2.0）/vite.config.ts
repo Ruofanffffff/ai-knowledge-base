@@ -3,7 +3,11 @@ import path from 'path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 
+const isHarmonyTarget = process.env.VITE_TARGET === 'harmony'
+
 export default defineConfig({
+  // HarmonyOS ArkWeb loads the bundle from rawfile with relative URLs.
+  base: isHarmonyTarget ? './' : '/',
   plugins: [
     react(),
     tailwindcss(),

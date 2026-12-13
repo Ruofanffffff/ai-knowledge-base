@@ -1,0 +1,51 @@
+# 拾思鸿蒙版（HarmonyOS NEXT）设计
+
+## 目标
+
+在 `Note-taking app frontend（V2.0）/harmony/` 新增可安装的 HarmonyOS NEXT HAP：
+- 复用现有 React 前端，通过 ArkWeb 加载打包进 `rawfile/www/` 的静态资源。
+- 保留语音输入：ArkTS 侧用 Core Speech Kit 离线识别，经 `javaScriptProxy` 桥回传文本。
+- 数据仍走现有后端 `http://120.26.35.225:3000/api`。
+- 版本与安卓对齐：`3.11.0`，versionCode `56`，bundleName `com.shisi.app.v2`。
+
+## 非目标
+
+- 不做 ArkUI 原生页面重写。
+- 不接 AppGallery 发布签名；首版为调试签名 HAP，个人设备安装。
+- 不接云端流式 ASR；Core Speech Kit 不可用时语音降级为键盘输入。
+
+## Web 侧改动
+
+- `vite.config.ts`：`VITE_TARGET=harmony` 时 `base: './'`。
+- `package.json`：新增 `build:harmony`，输出 `dist-harmony`。
+- `routes.ts`：鸿蒙构建使用 `createHashRouter`，其余平台保持 `createBrowserRouter`。
+- `speechService.ts`：新增 `harmony` provider，优先检测 `window.shisiHarmony` 桥；
+  语音事件经 `window.__shisiSpeechEvent(kind, payloadJson)` 回传。
+
+## 鸿蒙工程
+
+- Stage 模型，`entry` 模块，页面 `pages/Index`。
+- `Index.ets`：`Web` 加载 `$rawfile('www/index.html')`，开启 JS、DOM Storage、文件访问与 mixed content。
+- `ShisiSpeechBridge.ets`：`javaScriptProxy` 暴露 `startSpeech/stopSpeech/getPlatformInfo`；
+  申请麦克风权限后创建 Core Speech Kit 引擎，`onResult` 转发 partial/final。
+- `EntryAbility.ets`：加载 `pages/Index`。
+- 权限：`ohos.permission.INTERNET`、`ohos.permission.MICROPHONE`。
+- 网络安全配置允许明文 HTTP；Android 现有包同时保留 `usesCleartextTraffic`。
+
+## 构建流程
+
+1. `npm run build:harmony` 或在 `harmony/scripts/sync-web.sh` 中完成构建与拷贝。
+2. DevEco Studio 打开 `harmony/`，Sync。
+3. 登录华为账号，自动签名（debug）。
+4. Build HAP，`hdc install` 到 HarmonyOS NEXT 真机。
+
+## 验证
+
+- 本地：Vite harmony 构建成功、相对资源路径、hash 路由（浏览器验证）。
+- 待真机：ArkTS 编译、Core Speech Kit 识别、桥事件回填、HTTP/CORS。
+- 风险：本机无 DevEco/SDK，首次编译可能需要按实际 API 版本修正少量 ArkTS 签名或工程配置。
+
+## 发布边界
+
+- 不改后端；安卓 3.11.0 包不受影响。
+- 代码与鸿蒙工程推送到 `KnowlegeGraghpy`；HAP 产物待工具链就绪后补上。

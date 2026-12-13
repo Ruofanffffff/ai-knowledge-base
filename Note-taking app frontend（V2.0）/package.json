@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
+    "build:harmony": "VITE_TARGET=harmony vite build --outDir dist-harmony",
     "dev": "vite"
   },
   "dependencies": {

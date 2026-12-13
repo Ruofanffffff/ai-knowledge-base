@@ -1,0 +1,10 @@
+{
+  "app": {
+    "bundleName": "com.shisi.app.v2",
+    "vendor": "shisi",
+    "versionCode": 56,
+    "versionName": "3.11.0",
+    "icon": "$media:app_icon",
+    "label": "$string:app_name"
+  }
+}

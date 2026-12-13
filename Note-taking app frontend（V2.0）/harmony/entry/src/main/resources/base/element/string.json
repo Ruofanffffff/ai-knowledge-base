@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "拾思鸿蒙客户端"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "拾思"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "拾思"
+    },
+    {
+      "name": "mic_reason",
+      "value": "用于语音输入与记录想法"
+    }
+  ]
+}

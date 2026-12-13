@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, createHashRouter } from "react-router";
 import { RootLayout } from "./components/RootLayout";
 import { Splash } from "./pages/Splash";
 import { isWikiEnabled } from "./utils/featureFlags";
@@ -26,7 +26,7 @@ const WikiDetail = lazy(() => import("./pages/WikiDetail").then(m => ({ default:
 
 const wikiEnabled = isWikiEnabled();
 
-export const router = createBrowserRouter([
+const routeConfig = [
   {
     path: "/",
     Component: RootLayout,
@@ -61,4 +61,11 @@ export const router = createBrowserRouter([
       { path: "*", Component: Splash },
     ],
   },
-]);
+];
+
+// ArkWeb 的 rawfile 页面没有服务端路由，必须用 hash 路由。
+const isHarmonyTarget = import.meta.env.VITE_TARGET === 'harmony';
+
+export const router = isHarmonyTarget
+  ? createHashRouter(routeConfig)
+  : createBrowserRouter(routeConfig);
