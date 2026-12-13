@@ -187,14 +187,24 @@ async function listThoughtMemories(userId) {
 
 async function persistThoughtMemory(userId, item) {
   const memoryService = require('./memoryService');
-  const payload = JSON.stringify({ title: item.title, summary: item.summary });
-  const metadata = {
-    kind: item.kind,
-    confidence: item.confidence,
-    sourceNoteIds: item.sourceNoteIds,
-    source: 'thought_profile',
-  };
-  return memoryService.addMemory(userId, payload, `thought:${item.kind}`, metadata);
+  // 思想画像不参与向量检索（已在 searchMemories 中排除），因此无需生成 embedding；
+  // 这样即使向量服务暂时不可用，画像整理也不会失败。
+  return getPrisma().memory.create({
+    data: {
+      userId,
+      type: `thought:${item.kind}`,
+      content: memoryService.encrypt(JSON.stringify({ title: item.title, summary: item.summary })),
+      embedding: '[]',
+      importanceScore: 0.5,
+      lastAccessedAt: new Date(),
+      metadata: JSON.stringify({
+        kind: item.kind,
+        confidence: item.confidence,
+        sourceNoteIds: item.sourceNoteIds,
+        source: 'thought_profile',
+      }),
+    },
+  });
 }
 
 async function createThoughtMemory(userId, input) {
