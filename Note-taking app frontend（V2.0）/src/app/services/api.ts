@@ -33,6 +33,21 @@ if (isNative) {
 
 export const API_BASE_URL = BASE_URL;
 
+// 鸿蒙用 hash 路由且页面在 resource://rawfile 下，绝对路径 /auth 会 404 白屏。
+const useHashRouter = import.meta.env.VITE_TARGET === 'harmony';
+
+const redirectToAuth = () => {
+  if (useHashRouter) {
+    if (!window.location.hash.startsWith('#/auth')) {
+      window.location.hash = '#/auth';
+    }
+    return;
+  }
+  if (!window.location.pathname.includes('/auth')) {
+    window.location.href = '/auth';
+  }
+};
+
 export const api = axios.create({
   baseURL: BASE_URL,
   timeout: 10000,
@@ -90,18 +105,14 @@ api.interceptors.response.use(
           localStorage.removeItem('refresh_token');
           localStorage.removeItem('user_info');
           localStorage.removeItem('hi_brain_authed');
-          if (!window.location.pathname.includes('/auth')) {
-            window.location.href = '/auth'; // Redirect to login
-          }
+          redirectToAuth();
         }
       } else {
         // No refresh token available
         localStorage.removeItem('access_token');
         localStorage.removeItem('user_info');
         localStorage.removeItem('hi_brain_authed');
-        if (!window.location.pathname.includes('/auth')) {
-          window.location.href = '/auth'; // Redirect to login
-        }
+        redirectToAuth();
       }
     }
 
