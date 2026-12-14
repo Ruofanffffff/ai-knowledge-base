@@ -142,8 +142,8 @@ react-router 7.13、Tiptap 3、lucide-react、axios、Capacitor 6.2。
 
 ## 5. 当前状态（2026-12-14）
 
-- 分支 `KnowlegeGraghpy`；**工作区存在大量未提交变更**（含本轮首页重塑与若干旧模块删除），未推送到 GitHub。
-  Codex 若从 GitHub clone，会拿到**不含本轮 UI 重塑**的版本——先读 [CURRENT_STATE.md](./CURRENT_STATE.md)。
+- 分支 `KnowlegeGraghpy`；本轮 UI 重塑与交接文档已推送，GitHub 最新提交 `8e6d7f5`，重新 clone 即含最新星环首页。
+  用户本机 iCloud 仓库的 git 不可靠（会卡死），详见 [CURRENT_STATE.md](./CURRENT_STATE.md)。
 - 前端 `npm run build` 于 2026-12-14 通过；首页已在 360×780 移动视口下验证明/暗两套主题。
 - 安卓当前版本 **3.11.0（versionCode 56）**，最近产物 `Note-taking app frontend（V2.0）/android/dist_app/shisi-3.11.0.apk`。
 - 鸿蒙版本号与安卓对齐 3.11.0；离线识别真机出字仍待现场回证。

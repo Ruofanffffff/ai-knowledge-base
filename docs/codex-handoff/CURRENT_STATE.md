@@ -4,15 +4,16 @@
 
 > 分工：**Codex 只做前后端代码优化**；鸿蒙构建/签名、APK 打包、推送与部署由主助手执行。
 
-## 1. 未提交 / 未推送现状（重要）
+## 1. 代码同步现状（2026-12-14 更新）
 
-- 工作区里有**大量未提交变更**，其中包含本轮 UI 重塑（首页、底栏、设计令牌）以及若干历史模块删除/移动
-  （如 `services/ritualService`、`thoughtMemoryService`、`inspirationService` 等文件在状态中显示为删除，需以实际磁盘与路由挂载为准）。
-- 因 `.sign/sign-config.json5` 等敏感文件处于暂存状态，**不要直接 `git commit -a` 或 `git add -A`**。
-- 用户本机 `.git` 受 iCloud 影响曾损坏，`git status/log` 可能卡住。接手时重新 clone；本地未推送的 UI 改动
-  需要用户决定：先在你的机器上人工提交并推送，或把本工作区作为起点（本包不负责搬运未提交 diff）。
-- 因此：**从 GitHub clone 出来的版本不一定包含最新星环首页**。判断方法：看
-  `src/styles/home.css` 是否存在、`BottomNav.tsx` 是否 4 个 tab、`ShisiHome.tsx` 是否星环实现。
+- 本轮 UI 重塑与交接文档**已提交并推送**，GitHub `KnowlegeGraghpy` 最新提交为 `8e6d7f5`：
+  `607446b`（首页星环、玻璃底栏、设计令牌、安全区）、`0b2e67c`（清理安卓旧启动图/图标记录 + 鸿蒙 ohpm 锁文件）、
+  `8e6d7f5`（Codex 交接文档 + UI 设计稿）。从 GitHub 直接 clone 即包含最新星环首页。
+- 工作区里遗留的未入库文件均为杂项，不要提交：`server 2.js`、`services/shortVideo/shortVideoWorker 2.js`、
+  `docs/shisi-codex-handoff-2026-12-14.zip`。
+- 用户本机 `.git` 受 iCloud 影响，`git status/log` 等命令会卡住（读取云端未下载对象）。
+  接手时**一律重新 clone 到非 iCloud 路径**，不要在本机 iCloud 仓库里执行 git。
+- 提交前仍须逐项检查 `git diff --cached --name-only`，禁止 `git add -A`。
 
 ## 2. 本轮 UI 重塑（2026-12-14）完成度
 
@@ -41,13 +42,8 @@
    明文写了 storePassword / keyPassword / keyAlias，并已随仓库历史存在。
    → 建议迁移到 `local.properties`（gitignore）或环境变量；若仓库曾公开，视为口令已泄露，更换口令/keystore 需用户决策
    （更换 keystore 会导致无法覆盖安装升级）。
-2. **鸿蒙签名文件被暂存**：本机索引中 `shisi-harmony/.sign/sign-config.json5` 显示为已添加（`AM`）。
-   该文件含证书绝对路径与加密口令，**绝不能提交**。推送前执行：
-   ```bash
-   git rm --cached shisi-harmony/.sign/sign-config.json5
-   # 确认 .gitignore 已包含 .sign/（缺失则补上）
-   ```
-   并检查远程历史是否已存在该文件；如已泄露，需在 AGC 侧重新生成签名。
+2. **鸿蒙签名文件**：`shisi-harmony/.sign/` 已被 `shisi-harmony/.gitignore` 忽略，已核实不在当前版本库及历史提交中（2026-12-14）。
+   该目录含证书绝对路径与加密口令，**永远不要提交**；修改 `.gitignore` 时注意保持 `.sign/` 忽略规则。
 3. `.env` / `.env.*` / `*.keystore` 已在 `.gitignore`；提交前逐项检查 `git diff --cached --name-only`。
 4. 服务器 root SSH、第三方 API Key、Authen 密钥：只从用户处获取，不写入代码、文档、日志、截图。
 
