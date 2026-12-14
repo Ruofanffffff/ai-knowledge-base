@@ -41,7 +41,7 @@
   --sidebar-ring: oklch(0.708 0 0);
 
   /* ── Hi Brain semantic tokens — LIGHT ── */
-  --hi-page-bg:        linear-gradient(160deg, #FDFDFF 0%, #F8F5FF 40%, #F3F8FF 100%);
+  --hi-page-bg:        linear-gradient(160deg, #F7F5F0 0%, #F3F1EA 100%);
   --hi-text-primary:   #1E1B4B;
   --hi-text-secondary: #9CA3AF;
   --hi-text-muted:     #4B5563;
@@ -82,13 +82,25 @@
   --hi-user-decor1:    rgba(255,255,255,0.07);
   --hi-user-decor2:    rgba(255,255,255,0.05);
 
-  --dt-nav-bg: rgba(255,255,255,0.86);
-  --dt-nav-border: rgba(15, 23, 42, 0.08);
-  --dt-nav-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
-  --dt-nav-active-color: #111827;
-  --dt-nav-inactive-color: #6B7280;
-  --dt-nav-active-bg: rgba(15, 23, 42, 0.08);
-  --dt-nav-badge-border: #ffffff;
+  --dt-nav-bg: rgba(255,255,255,0.74);
+  --dt-nav-border: rgba(255,255,255,0.85);
+  --dt-nav-shadow: 0 12px 34px rgba(28,28,30,0.13), 0 1px 0 rgba(255,255,255,0.7) inset;
+  --dt-nav-active-color: #5B5BD6;
+  --dt-nav-inactive-color: #A5A5AA;
+  --dt-nav-active-bg: rgba(91,91,214,0.10);
+  --dt-nav-badge-border: rgba(255,255,255,0.9);
+
+  /* ── 拾思新版设计令牌 ── */
+  --ink: #1C1C1E;
+  --ink-2: #6E6E73;
+  --ink-3: #A5A5AA;
+  --surface: #FFFFFF;
+  --surface-2: #FBFAF7;
+  --hair: rgba(60,60,67,0.10);
+  --accent: #5B5BD6;
+  --accent-soft: rgba(91,91,214,0.10);
+  --green: #2FA36B;
+  --amber: #E8A23D;
 }
 
 [data-theme="dark"] {
@@ -137,10 +149,21 @@
   --dt-nav-bg: rgba(10,9,20,0.92);
   --dt-nav-border: rgba(255,255,255,0.10);
   --dt-nav-shadow: 0 10px 28px rgba(0,0,0,0.50);
-  --dt-nav-active-color: #F3F4F6;
-  --dt-nav-inactive-color: rgba(243,244,246,0.62);
-  --dt-nav-active-bg: rgba(255,255,255,0.10);
+  --dt-nav-active-color: #C7D2FE;
+  --dt-nav-inactive-color: rgba(243,244,246,0.55);
+  --dt-nav-active-bg: rgba(129,140,248,0.18);
   --dt-nav-badge-border: rgba(10,9,20,0.92);
+
+  --ink: #E8E6FF;
+  --ink-2: #9CA3AF;
+  --ink-3: #6B7280;
+  --surface: #141228;
+  --surface-2: #100E1F;
+  --hair: rgba(255,255,255,0.10);
+  --accent: #A5B4FC;
+  --accent-soft: rgba(129,140,248,0.14);
+  --green: #34D399;
+  --amber: #E8A23D;
 }
 
 .dark {
@@ -227,11 +250,13 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
+    background: var(--hi-page-bg);
   }
 
   html {
     font-size: var(--font-size);
+    background: var(--hi-page-bg);
     transition: background-color 0.35s ease, color 0.35s ease;
   }
 

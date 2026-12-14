@@ -1,0 +1,570 @@
+/* ══ 拾思首页：星环语音球 + 漂浮入口 ═══════════════════════ */
+
+.shisi-home {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--hi-page-bg);
+  color: var(--ink);
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+.shisi-home .content {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: max(calc(env(safe-area-inset-top) + 10px), 34px);
+}
+
+/* ── 顶部品牌与问候 ── */
+.shisi-home .brand-lockup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.shisi-home .brand-lockup .brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.72);
+  border: 0.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 6px 16px rgba(91, 91, 214, 0.12), 0 1px 0 rgba(255, 255, 255, 0.8) inset;
+  color: var(--accent);
+}
+
+.shisi-home .ask {
+  text-align: center;
+  padding: 30px 6px 0;
+}
+.shisi-home .ask .date {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+  letter-spacing: 0.02em;
+}
+.shisi-home .ask h1 {
+  font-size: 24px;
+  line-height: 1.38;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin-top: 9px;
+  color: var(--ink);
+}
+.shisi-home .ask p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-2);
+  margin-top: 6px;
+}
+
+/* ── 星环舞台 ── */
+.shisi-home .orb-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.shisi-home .spark {
+  position: absolute;
+  pointer-events: none;
+  animation: sparkTwinkle 6.4s ease-in-out infinite;
+}
+@keyframes sparkTwinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.88); }
+  50% { opacity: 0.55; transform: scale(1.08); }
+}
+
+.shisi-home .orb-wrap {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  width: 168px;
+  height: 168px;
+  z-index: 2;
+  outline: none;
+  pointer-events: none;
+}
+
+.shisi-home .orb-halo {
+  position: absolute;
+  inset: -60px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 44%, rgba(103, 232, 249, 0.16) 51%, rgba(91, 91, 214, 0.17) 57%, transparent 66%),
+    radial-gradient(circle, transparent 62%, rgba(167, 139, 250, 0.1) 70%, transparent 78%);
+  animation: haloBreath 5.6s ease-in-out infinite;
+}
+.shisi-home .orb-sweep {
+  position: absolute;
+  inset: -14%;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0deg 288deg, rgba(125, 211, 252, 0.06) 302deg, rgba(125, 211, 252, 0.34) 352deg, rgba(245, 254, 255, 0.55) 358.5deg, transparent 360deg);
+  -webkit-mask: radial-gradient(circle, transparent 30%, #000 42%, #000 64%, transparent 72%);
+  mask: radial-gradient(circle, transparent 30%, #000 42%, #000 64%, transparent 72%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: spinSlow 13s linear infinite;
+}
+
+.shisi-home .orb-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  opacity: 0;
+  border: 1px solid rgba(91, 91, 214, 0.34);
+  animation: orbSonar 5.6s ease-out infinite;
+}
+.shisi-home .orb-ring.r2 { animation-delay: 2.8s; }
+
+/* HUD 刻度环 */
+.shisi-home .orb-hud {
+  position: absolute;
+  inset: -36px;
+  width: 240px;
+  height: 240px;
+  z-index: 1;
+  pointer-events: none;
+  overflow: visible;
+}
+.shisi-home .orb-hud .hud-a { transform-origin: 120px 120px; animation: spinSlow 30s linear infinite; }
+.shisi-home .orb-hud .hud-b { transform-origin: 120px 120px; animation: spinSlow 20s linear infinite reverse; }
+
+/* 星环 */
+.shisi-home .orb-saturn {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 258px;
+  height: 258px;
+  transform: translate(-50%, -50%);
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.95;
+  filter: drop-shadow(0 0 10px rgba(125, 211, 252, 0.5)) drop-shadow(0 0 28px rgba(91, 91, 214, 0.32));
+  transition: opacity 0.6s;
+}
+.shisi-home .orb-saturn.front { z-index: 3; clip-path: inset(50% -30px -30px -30px); }
+
+/* 星核（无实心球） */
+.shisi-home .orb {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: auto;
+  cursor: pointer;
+  animation: orbBreath 5.6s ease-in-out infinite;
+}
+.shisi-home .orb-aura {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, transparent 26%);
+  filter: blur(3px);
+}
+.shisi-home .orb-rays {
+  position: absolute;
+  inset: -4%;
+  background: repeating-conic-gradient(from 0deg, rgba(125, 211, 252, 0.62) 0deg 0.8deg, transparent 0.8deg 11deg);
+  -webkit-mask: radial-gradient(circle, transparent 18%, #000 52%, transparent 80%);
+  mask: radial-gradient(circle, transparent 18%, #000 52%, transparent 80%);
+  opacity: 0.62;
+  animation: spinSlow 34s linear infinite;
+}
+.shisi-home .orb-rays.r2 {
+  inset: 6%;
+  background: repeating-conic-gradient(from 6deg, rgba(196, 181, 253, 0.55) 0deg 0.5deg, transparent 0.5deg 7deg);
+  -webkit-mask: radial-gradient(circle, transparent 26%, #000 60%, transparent 82%);
+  mask: radial-gradient(circle, transparent 26%, #000 60%, transparent 82%);
+  opacity: 0.42;
+  animation: spinSlow 22s linear infinite reverse;
+}
+.shisi-home .orb-lattice {
+  position: absolute;
+  inset: 0;
+  display: block;
+  animation: spinSlow 28s linear infinite;
+}
+.shisi-home .orb-lattice svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 0 2.5px rgba(125, 211, 252, 0.5));
+}
+.shisi-home .orb-lattice.lb { animation: spinSlow 17s linear infinite reverse; }
+.shisi-home .orb-lattice.lc { animation: spinSlow 44s linear infinite; }
+.shisi-home .orb-lattice.ld { animation: spinSlow 60s linear infinite reverse; }
+.shisi-home .orb-dots {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: spinSlow 70s linear infinite;
+}
+.shisi-home .orb-dots.d2 { animation: spinSlow 46s linear infinite reverse; }
+.shisi-home .orb-wave {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  z-index: 1;
+}
+.shisi-home .orb-wave i {
+  width: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.8), 0 0 24px rgba(167, 139, 250, 0.6);
+  animation: eqIdle 2.4s ease-in-out infinite;
+}
+.shisi-home .orb-wave i:nth-child(1) { height: 10px; animation-delay: -0.2s; }
+.shisi-home .orb-wave i:nth-child(2) { height: 18px; animation-delay: -0.9s; }
+.shisi-home .orb-wave i:nth-child(3) { height: 12px; animation-delay: -1.4s; }
+.shisi-home .orb-wave i:nth-child(4) { height: 24px; animation-delay: -0.5s; }
+.shisi-home .orb-wave i:nth-child(5) { height: 13px; animation-delay: -1.1s; }
+.shisi-home .orb-wave i:nth-child(6) { height: 19px; animation-delay: -0.7s; }
+.shisi-home .orb-wave i:nth-child(7) { height: 9px; animation-delay: -1.7s; }
+
+/* 环绕粒子 */
+.shisi-home .orb-orbit {
+  position: absolute;
+  inset: -22px;
+  border-radius: 50%;
+  z-index: 4;
+  animation: spinSlow 10s linear infinite;
+  pointer-events: none;
+}
+.shisi-home .orb-orbit.o2 { inset: -8px; animation: spinSlow 7s linear infinite reverse; }
+.shisi-home .orb-orbit.o3 { inset: -34px; animation: spinSlow 13s linear infinite; }
+.shisi-home .orb-orbit i {
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: #7DD3FC;
+  box-shadow: 0 0 10px rgba(125, 211, 252, 0.9), 0 0 2px #fff;
+}
+.shisi-home .orb-orbit.o2 i {
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  background: #C4B5FD;
+  box-shadow: 0 0 10px rgba(196, 181, 253, 0.95);
+}
+.shisi-home .orb-orbit.o3 i {
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  background: #A5F3FC;
+  box-shadow: 0 0 8px rgba(165, 243, 252, 0.95);
+}
+
+@keyframes eqIdle { 0%, 100% { transform: scaleY(0.62); } 50% { transform: scaleY(1); } }
+@keyframes orbBreath {
+  0%, 100% { transform: translateY(2px) scale(1); }
+  50% { transform: translateY(-3px) scale(1.028); }
+}
+@keyframes haloBreath {
+  0%, 100% { transform: scale(0.94); opacity: 0.85; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+@keyframes orbSonar {
+  0% { transform: scale(1); opacity: 0.5; }
+  70%, 100% { transform: scale(1.55); opacity: 0; }
+}
+@keyframes spinSlow { to { transform: rotate(360deg); } }
+
+/* ── 漂浮入口胶囊 ── */
+.shisi-home .float-chip {
+  position: absolute;
+  z-index: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  white-space: nowrap;
+  height: 38px;
+  padding: 0 13px 0 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.68);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  border: 0.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 10px 26px rgba(28, 28, 30, 0.09), 0 1px 0 rgba(255, 255, 255, 0.85) inset;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink);
+  animation: chipFloat 9s ease-in-out infinite;
+}
+.shisi-home .float-chip.sm {
+  height: 32px;
+  padding: 0 10px 0 6px;
+  gap: 6px;
+  font-size: 11px;
+  opacity: 0.92;
+}
+.shisi-home .float-chip.hb {
+  background: linear-gradient(135deg, rgba(91, 91, 214, 0.13), rgba(139, 92, 246, 0.16));
+  border-color: rgba(91, 91, 214, 0.24);
+  color: #4F46E5;
+  font-weight: 600;
+}
+.shisi-home .float-chip .ic {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.shisi-home .float-chip.sm .ic { width: 20px; height: 20px; }
+.shisi-home .float-chip.hb .ic { background: rgba(91, 91, 214, 0.16); color: #4F46E5; }
+.shisi-home .float-chip .ic.amber { background: rgba(232, 162, 61, 0.15); color: #C9892F; }
+.shisi-home .float-chip .cnt {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 99px;
+  margin-left: -2px;
+  background: var(--amber);
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.shisi-home .float-chip.c1 { left: 20.5%; top: 22.5%; animation-duration: 7.8s; animation-delay: -2s; }
+.shisi-home .float-chip.c2 { left: 66.7%; top: 17.9%; animation-duration: 9.2s; animation-delay: -4.6s; }
+.shisi-home .float-chip.c3 { left: max(12.3%, 60px); top: 39.4%; animation-duration: 8.6s; animation-delay: -3.1s; }
+.shisi-home .float-chip.c4 { left: 78.5%; top: 38.3%; animation-duration: 10s; animation-delay: -5.8s; }
+.shisi-home .float-chip.c5 { left: max(12.3%, 60px); top: 61.5%; animation-duration: 9.4s; animation-delay: -6.6s; }
+.shisi-home .float-chip.c6 { left: 78.5%; top: 54.9%; animation-duration: 8s; animation-delay: -1.4s; }
+.shisi-home .float-chip.c7 { left: 38.5%; top: 79.4%; animation-duration: 10.6s; animation-delay: -3.9s; }
+.shisi-home .float-chip.c8 { left: 63.1%; top: 74.2%; animation-duration: 8.8s; animation-delay: -7.2s; }
+
+@keyframes chipFloat {
+  0% { transform: translate(-50%, calc(-50% - 6px)); }
+  25% { transform: translate(calc(-50% + 6px), -50%); }
+  50% { transform: translate(-50%, calc(-50% + 6px)); }
+  75% { transform: translate(calc(-50% - 6px), -50%); }
+  100% { transform: translate(-50%, calc(-50% - 6px)); }
+}
+
+/* ── 底部提示 ── */
+.shisi-home .orb-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 24px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+  transition: color 0.3s;
+}
+.shisi-home .orb-hint .hint-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--accent);
+  animation: hintPulse 2.8s ease-in-out infinite;
+}
+.shisi-home .orb-hint .hint-text {
+  max-width: calc(100% - 20px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@keyframes hintPulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+/* ── 聆听态 ── */
+.shisi-home.listening .orb-halo { animation-duration: 2.6s; }
+.shisi-home.listening .orb-ring { animation-duration: 2.4s; }
+.shisi-home.listening .orb-ring.r2 { animation-delay: 1.2s; }
+.shisi-home.listening .orb { animation-duration: 2.2s; }
+.shisi-home.listening .orb-rays { animation-duration: 8s; opacity: 0.55; }
+.shisi-home.listening .orb-lattice { animation-duration: 9s; }
+.shisi-home.listening .orb-lattice.lb { animation-duration: 5.5s; }
+.shisi-home.listening .orb-lattice.lc { animation-duration: 16s; }
+.shisi-home.listening .orb-lattice.ld { animation-duration: 20s; }
+.shisi-home.listening .orb-dots { animation-duration: 26s; }
+.shisi-home.listening .orb-dots.d2 { animation-duration: 18s; }
+.shisi-home.listening .orb-hud .hud-a { animation-duration: 8s; }
+.shisi-home.listening .orb-hud .hud-b { animation-duration: 5.5s; }
+.shisi-home.listening .orb-orbit { animation-duration: 4s; }
+.shisi-home.listening .orb-orbit.o2 { animation-duration: 2.6s; }
+.shisi-home.listening .orb-orbit.o3 { animation-duration: 5s; }
+.shisi-home.listening .orb-sweep { animation-duration: 4s; }
+.shisi-home.listening .orb-saturn { opacity: 1; }
+.shisi-home.listening .orb-wave i { animation: eqLive 0.7s ease-in-out infinite; }
+.shisi-home.listening .orb-wave i:nth-child(2n) { animation-delay: -0.35s; }
+.shisi-home.listening .float-chip {
+  animation: none;
+  opacity: 0.45;
+  transform: translate(-50%, -50%) scale(0.97);
+}
+.shisi-home.listening .orb-hint { color: var(--accent); font-weight: 500; }
+.shisi-home.listening .orb-hint .hint-dot { animation-duration: 0.9s; }
+@keyframes eqLive { 0%, 100% { transform: scaleY(0.5); } 50% { transform: scaleY(1.25); } }
+
+/* ── 暗色适配 ── */
+[data-theme="dark"] .shisi-home .float-chip {
+  background: rgba(28, 26, 52, 0.66);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+  color: var(--ink);
+}
+[data-theme="dark"] .shisi-home .float-chip.sm { opacity: 0.88; }
+[data-theme="dark"] .shisi-home .float-chip .ic {
+  background: rgba(129, 140, 248, 0.18);
+  color: #C7D2FE;
+}
+[data-theme="dark"] .shisi-home .float-chip .ic.amber {
+  background: rgba(232, 162, 61, 0.18);
+  color: #F2C078;
+}
+[data-theme="dark"] .shisi-home .float-chip.hb {
+  background: linear-gradient(135deg, rgba(129, 140, 248, 0.2), rgba(167, 139, 250, 0.18));
+  border-color: rgba(165, 180, 252, 0.3);
+  color: #C7D2FE;
+}
+[data-theme="dark"] .shisi-home .float-chip.hb .ic {
+  background: rgba(129, 140, 248, 0.25);
+  color: #C7D2FE;
+}
+[data-theme="dark"] .shisi-home .brand-lockup .brand-mark {
+  background: rgba(28, 26, 52, 0.72);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+[data-theme="dark"] .shisi-home .link-sheet {
+  background: rgba(24, 22, 44, 0.94);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+}
+[data-theme="dark"] .shisi-home .link-sheet textarea {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: var(--ink);
+}
+[data-theme="dark"] .shisi-home .link-sheet .sheet-btn.ghost {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-2);
+}
+[data-theme="dark"] .shisi-home .link-sheet .sheet-btn.primary {
+  background: #6366F1;
+  color: #fff;
+}
+
+/* ── 链接解析弹层 ── */
+.shisi-home .link-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(28, 28, 30, 0.32);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.shisi-home .link-sheet {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 10px calc(env(safe-area-inset-bottom) + 10px);
+  padding: 22px 20px calc(18px + env(safe-area-inset-bottom) * 0.2);
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  backdrop-filter: blur(26px) saturate(180%);
+  border: 0.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 24px 64px rgba(28, 28, 30, 0.22);
+  animation: sheetUp 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes sheetUp {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.shisi-home .link-sheet .sheet-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.shisi-home .link-sheet .sheet-desc {
+  margin-top: 5px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+.shisi-home .link-sheet textarea {
+  width: 100%;
+  margin-top: 14px;
+  padding: 13px 14px;
+  border-radius: 18px;
+  border: 1px solid var(--hair);
+  background: rgba(120, 120, 128, 0.06);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.6;
+  resize: none;
+  outline: none;
+}
+.shisi-home .link-sheet textarea::placeholder { color: var(--ink-3); }
+.shisi-home .link-sheet .sheet-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+.shisi-home .link-sheet .sheet-btn {
+  flex: 1;
+  height: 44px;
+  border-radius: 16px;
+  border: none;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.15s;
+}
+.shisi-home .link-sheet .sheet-btn:active { transform: scale(0.98); }
+.shisi-home .link-sheet .sheet-btn.ghost {
+  background: rgba(120, 120, 128, 0.1);
+  color: var(--ink-2);
+}
+.shisi-home .link-sheet .sheet-btn.primary {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(91, 91, 214, 0.3);
+}
+.shisi-home .link-sheet .sheet-btn.primary:disabled {
+  opacity: 0.4;
+  box-shadow: none;
+}

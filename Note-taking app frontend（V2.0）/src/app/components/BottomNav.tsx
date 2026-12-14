@@ -1,16 +1,13 @@
-import { useState, useEffect, useRef, type PointerEvent } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router';
-import { motion, AnimatePresence } from 'motion/react';
-import { Mic } from 'lucide-react';
+import { motion } from 'motion/react';
 import { getUnreadCount } from '../services/messageStore';
 import { isWikiEnabled } from '../utils/featureFlags';
-import { SpeechService } from '../services/speechService';
-import { useNotes } from './context/NoteContext';
-import { toast } from '../components/ui/Toast';
 
 const ACTIVE_COLOR = 'var(--dt-nav-active-color)';
 const INACTIVE_COLOR = 'var(--dt-nav-inactive-color)';
 const ACTIVE_BG = 'var(--dt-nav-active-bg)';
+const ACCENT_FILL = 'rgba(91,91,214,0.14)';
 
 function HiBrainIcon({ active }: { active: boolean }) {
   return (
@@ -33,9 +30,9 @@ function SiKuIcon({ active }: { active: boolean }) {
   const c = active ? ACTIVE_COLOR : INACTIVE_COLOR;
   return (
     <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
-      <rect x="3" y="4" width="5" height="14" rx="1.5" fill={active ? 'rgba(22,119,255,0.14)' : 'none'} stroke={c} strokeWidth="1.5" />
-      <rect x="9" y="4" width="5" height="14" rx="1.5" fill={active ? 'rgba(22,119,255,0.14)' : 'none'} stroke={c} strokeWidth="1.5" />
-      <rect x="15" y="4" width="4" height="14" rx="1.5" fill={active ? 'rgba(22,119,255,0.14)' : 'none'} stroke={c} strokeWidth="1.5" />
+      <rect x="3" y="4" width="5" height="14" rx="1.5" fill={active ? ACCENT_FILL : 'none'} stroke={c} strokeWidth="1.5" />
+      <rect x="9" y="4" width="5" height="14" rx="1.5" fill={active ? ACCENT_FILL : 'none'} stroke={c} strokeWidth="1.5" />
+      <rect x="15" y="4" width="4" height="14" rx="1.5" fill={active ? ACCENT_FILL : 'none'} stroke={c} strokeWidth="1.5" />
     </svg>
   );
 }
@@ -46,7 +43,7 @@ function SiChainIcon({ active }: { active: boolean }) {
     <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
       <path
         d="M5 4.5C5 3.7 5.7 3 6.5 3H16.5C17.3 3 18 3.7 18 4.5V18.2C18 18.6 17.6 19 17.2 19H6.8C6 19 5.4 18.5 5.1 17.8C5 17.6 5 17.3 5 17V4.5Z"
-        fill={active ? 'rgba(22,119,255,0.12)' : 'none'}
+        fill={active ? ACCENT_FILL : 'none'}
         stroke={c}
         strokeWidth="1.5"
         strokeLinejoin="round"
@@ -62,9 +59,9 @@ function SiCircleIcon({ active }: { active: boolean }) {
   const c = active ? ACTIVE_COLOR : INACTIVE_COLOR;
   return (
     <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
-      <circle cx="11" cy="8" r="3" fill={active ? 'rgba(22,119,255,0.18)' : 'none'} stroke={c} strokeWidth="1.5" />
-      <circle cx="5" cy="14" r="2.5" fill={active ? 'rgba(22,119,255,0.14)' : 'none'} stroke={c} strokeWidth="1.5" />
-      <circle cx="17" cy="14" r="2.5" fill={active ? 'rgba(22,119,255,0.14)' : 'none'} stroke={c} strokeWidth="1.5" />
+      <circle cx="11" cy="8" r="3" fill={active ? ACCENT_FILL : 'none'} stroke={c} strokeWidth="1.5" />
+      <circle cx="5" cy="14" r="2.5" fill={active ? ACCENT_FILL : 'none'} stroke={c} strokeWidth="1.5" />
+      <circle cx="17" cy="14" r="2.5" fill={active ? ACCENT_FILL : 'none'} stroke={c} strokeWidth="1.5" />
       <path d="M8 17.5C8.5 16 9.7 15 11 15C12.3 15 13.5 16 14 17.5" stroke={c} strokeWidth="1.5" strokeLinecap="round" />
       <path d="M2.5 19C3 17.5 3.8 16.5 5 16.5" stroke={c} strokeWidth="1.3" strokeLinecap="round" />
       <path d="M19.5 19C19 17.5 18.2 16.5 17 16.5" stroke={c} strokeWidth="1.3" strokeLinecap="round" />
@@ -76,14 +73,10 @@ function ProfileIcon({ active }: { active: boolean }) {
   const c = active ? ACTIVE_COLOR : INACTIVE_COLOR;
   return (
     <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
-      <circle cx="11" cy="8" r="3.5" fill={active ? 'rgba(22,119,255,0.18)' : 'none'} stroke={c} strokeWidth="1.5" />
+      <circle cx="11" cy="8" r="3.5" fill={active ? ACCENT_FILL : 'none'} stroke={c} strokeWidth="1.5" />
       <path d="M4 19C4 15.7 7.1 13 11 13C14.9 13 18 15.7 18 19" stroke={c} strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
-}
-
-function CaptureIcon({ active }: { active: boolean }) {
-  return <Mic size={22} style={{ color: active ? ACTIVE_COLOR : INACTIVE_COLOR }} />;
 }
 
 const NAV_ITEMS = [
@@ -93,18 +86,11 @@ const NAV_ITEMS = [
   { path: '/profile', label: '我的', Icon: ProfileIcon },
 ];
 
-export function BottomNav({ onVoiceResult }: { onVoiceResult?: (text: string) => void } = {}) {
+export function BottomNav() {
   const navigate = useNavigate();
   const location = useLocation();
   const [unread, setUnread] = useState(0);
   const [showSiCircle, setShowSiCircle] = useState(false);
-  const { addNote } = useNotes();
-
-  const [isRecording, setIsRecording] = useState(false);
-  const [recordingText, setRecordingText] = useState('');
-  const stopRecordingRef = useRef<(() => Promise<void>) | null>(null);
-  const recordingTextRef = useRef('');
-  const isBusyRef = useRef(false);
 
   useEffect(() => {
     const update = () => setUnread(getUnreadCount());
@@ -132,94 +118,6 @@ export function BottomNav({ onVoiceResult }: { onVoiceResult?: (text: string) =>
     };
   }, []);
 
-  const startRecording = async () => {
-    if (isBusyRef.current || isRecording) return;
-    isBusyRef.current = true;
-    setRecordingText('');
-    recordingTextRef.current = '';
-    try {
-      setIsRecording(true);
-      const res = await SpeechService.startListening(
-        { language: 'zh-CN', maxDurationMs: 60000 },
-        {
-          onPartial: (text) => {
-            setRecordingText(text);
-            recordingTextRef.current = text;
-          },
-          onFinal: (text) => {
-            setRecordingText(text);
-            recordingTextRef.current = text;
-          },
-          onError: (msg) => {
-            console.error('Speech error:', msg);
-            setIsRecording(false);
-            stopRecordingRef.current = null;
-          },
-          onListeningChange: (listening) => {
-            if (!listening) {
-              setIsRecording(false);
-              stopRecordingRef.current = null;
-            }
-          }
-        }
-      );
-      stopRecordingRef.current = res.stop;
-    } catch (error) {
-      console.error('Failed to start recording:', error);
-      setIsRecording(false);
-      stopRecordingRef.current = null;
-      toast.error('录音启动失败');
-    } finally {
-      isBusyRef.current = false;
-    }
-  };
-
-  const stopRecording = async () => {
-    if (isBusyRef.current || !isRecording) return;
-    isBusyRef.current = true;
-    try {
-      if (stopRecordingRef.current) {
-        await stopRecordingRef.current();
-        stopRecordingRef.current = null;
-      }
-      setIsRecording(false);
-
-      const finalTxt = recordingTextRef.current.trim();
-      if (finalTxt) {
-        if (onVoiceResult) {
-          onVoiceResult(finalTxt);
-        } else {
-          try {
-            await addNote({
-              content: finalTxt,
-              type: 'text',
-              status: 'inbox'
-            });
-            toast.success('已保存到收件箱');
-          } catch (error) {
-            console.error('Failed to save note:', error);
-            toast.error('保存失败');
-          }
-        }
-      }
-      setRecordingText('');
-      recordingTextRef.current = '';
-    } finally {
-      isBusyRef.current = false;
-    }
-  };
-
-  const toggleRecording = async () => {
-    if (isRecording) await stopRecording();
-    else await startRecording();
-  };
-
-  useEffect(() => {
-    return () => {
-      if (stopRecordingRef.current) stopRecordingRef.current().catch(() => {});
-    };
-  }, []);
-
   const isActive = (path: string) => {
     if (path === '/siku') return location.pathname.startsWith('/siku');
     if (path === '/wiki') return location.pathname.startsWith('/wiki');
@@ -237,147 +135,94 @@ export function BottomNav({ onVoiceResult }: { onVoiceResult?: (text: string) =>
     ? [...NAV_ITEMS.slice(0, insertAt), { path: '/sicircle', label: '思圈', Icon: SiCircleIcon }, ...NAV_ITEMS.slice(insertAt)]
     : NAV_ITEMS;
 
-  const navItems = [
-    ...items.slice(0, 2),
-    { path: '__capture__', label: '捕捉', Icon: CaptureIcon, kind: 'capture' as const },
-    ...items.slice(2),
-  ];
-
-  const renderItem = ({
-    path,
-    label,
-    Icon,
-    kind,
-  }: {
-    path: string;
-    label: string;
-    Icon: any;
-    kind?: 'capture';
-  }) => {
-    const active = kind === 'capture' ? false : isActive(path);
+  const renderItem = ({ path, label, Icon }: { path: string; label: string; Icon: any }) => {
+    const active = isActive(path);
     const isProfile = path === '/profile';
-
-    const inner = (
-      <div
-        className="relative flex flex-col items-center justify-center gap-0.5"
-        style={{
-          width: 58,
-          paddingTop: 7,
-          paddingBottom: 7,
-          borderRadius: 999,
-        }}
-      >
-        {active && (
-          <motion.div
-            layoutId="dt-nav-active"
-            className="absolute inset-0"
-            style={{
-              background: ACTIVE_BG,
-              borderRadius: 999,
-            }}
-            transition={{ type: 'spring', damping: 30, stiffness: 420 }}
-          />
-        )}
-        <div className="relative z-10">
-          <Icon active={active} />
-          {isProfile && unread > 0 && (
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ type: 'spring', stiffness: 650, damping: 18 }}
-              className="absolute -top-1 -right-2 min-w-5 h-5 rounded-full flex items-center justify-center px-1"
-              style={{ background: '#F59E0B', border: '2px solid var(--dt-nav-badge-border)' }}
-            >
-              <span style={{ color: 'white', fontSize: '10px', fontWeight: 800, lineHeight: 1 }}>
-                {unread > 99 ? '99+' : unread}
-              </span>
-            </motion.div>
-          )}
-        </div>
-        <span
-          className="relative z-10"
-          style={{
-            fontSize: '11px',
-            fontWeight: active ? 700 : 500,
-            color: active ? ACTIVE_COLOR : INACTIVE_COLOR,
-          }}
-        >
-          {label}
-        </span>
-      </div>
-    );
 
     return (
       <div key={path} className="flex flex-1 items-center justify-center">
-        {kind === 'capture' ? (
-          <motion.button
-            whileTap={{ scale: 0.97 }}
-            onClick={toggleRecording}
-            className="touch-none"
-            aria-label="捕捉"
-            style={{ WebkitTapHighlightColor: 'transparent' }}
+        <button
+          onClick={() => navigate(path)}
+          className="relative flex flex-col items-center justify-center gap-0.5"
+          style={{
+            flex: 1,
+            height: '100%',
+            border: 'none',
+            background: 'transparent',
+            paddingTop: 7,
+            paddingBottom: 7,
+            borderRadius: 999,
+            WebkitTapHighlightColor: 'transparent',
+          }}
+        >
+          {active && (
+            <motion.div
+              layoutId="dt-nav-active"
+              className="absolute"
+              style={{
+                top: 8,
+                bottom: 8,
+                left: 6,
+                right: 6,
+                background: ACTIVE_BG,
+                borderRadius: 999,
+              }}
+              transition={{ type: 'spring', damping: 30, stiffness: 420 }}
+            />
+          )}
+          <div className="relative z-10">
+            <Icon active={active} />
+            {isProfile && unread > 0 && (
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', stiffness: 650, damping: 18 }}
+                className="absolute -top-1 -right-2 min-w-5 h-5 rounded-full flex items-center justify-center px-1"
+                style={{ background: '#F59E0B', border: '2px solid var(--dt-nav-badge-border)' }}
+              >
+                <span style={{ color: 'white', fontSize: '10px', fontWeight: 800, lineHeight: 1 }}>
+                  {unread > 99 ? '99+' : unread}
+                </span>
+              </motion.div>
+            )}
+          </div>
+          <span
+            className="relative z-10"
+            style={{
+              fontSize: 10,
+              fontWeight: active ? 600 : 500,
+              color: active ? ACTIVE_COLOR : INACTIVE_COLOR,
+            }}
           >
-            {inner}
-          </motion.button>
-        ) : (
-          <button
-            onClick={() => navigate(path)}
-            style={{ WebkitTapHighlightColor: 'transparent' }}
-          >
-            {inner}
-          </button>
-        )}
+            {label}
+          </span>
+        </button>
       </div>
     );
   };
 
   return (
-    <div
-      className="fixed bottom-0 left-0 right-0 z-50"
-    >
-      <AnimatePresence>
-        {isRecording && (
-          <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            className="absolute bottom-[calc(100%+16px)] left-4 right-4 p-4 rounded-2xl flex flex-col items-center justify-center gap-3"
-            style={{
-              background: 'var(--hi-card-bg)',
-              boxShadow: 'var(--hi-card-shadow)',
-              border: '1px solid var(--hi-card-border)'
-            }}
-          >
-            <div className="text-sm font-medium" style={{ color: 'var(--hi-text-dim)' }}>
-              再次点击结束录音
-            </div>
-            <div className="text-base min-h-[24px] max-h-[100px] overflow-y-auto w-full text-center" style={{ color: 'var(--hi-text-primary)' }}>
-              {recordingText || '正在聆听...'}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
+    <div className="fixed bottom-0 left-0 right-0 z-50" style={{ pointerEvents: 'none' }}>
       <div
-        className="px-3"
         style={{
-          paddingBottom: 'calc(env(safe-area-inset-bottom) + 8px)',
-          paddingTop: 8,
+          padding: '0 14px',
+          paddingBottom: 'max(calc(env(safe-area-inset-bottom) + 12px), 22px)',
+          pointerEvents: 'auto',
         }}
       >
-        <div className="mx-auto" style={{ maxWidth: 720 }}>
+        <div className="mx-auto" style={{ maxWidth: 560 }}>
           <div
             style={{
-              height: 66,
+              height: 62,
               borderRadius: 999,
               background: 'var(--dt-nav-bg)',
-              border: '1px solid var(--dt-nav-border)',
+              border: '0.5px solid var(--dt-nav-border)',
               boxShadow: 'var(--dt-nav-shadow)',
-              backdropFilter: 'blur(18px)',
-              WebkitBackdropFilter: 'blur(18px)',
+              backdropFilter: 'blur(26px) saturate(180%)',
+              WebkitBackdropFilter: 'blur(26px) saturate(180%)',
             }}
           >
-            <div className="flex items-center h-full px-2">{navItems.map(renderItem)}</div>
+            <div className="flex items-center h-full px-1.5">{items.map(renderItem)}</div>
           </div>
         </div>
       </div>

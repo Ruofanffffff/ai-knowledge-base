@@ -23,10 +23,11 @@ export function RootLayout() {
       tc.name = 'theme-color';
       document.head.appendChild(tc);
     }
-    tc.content = isDark ? '#0F0E1A' : '#F8F5FF';
+    tc.content = isDark ? '#0F0E1A' : '#F4F2EC';
 
     const bg = getComputedStyle(document.documentElement).getPropertyValue('--hi-page-bg').trim();
-    document.body.style.background = bg || (isDark ? '#0F0E1A' : '#FDFDFF');
+    document.documentElement.style.background = bg || (isDark ? '#0F0E1A' : '#F4F2EC');
+    document.body.style.background = bg || (isDark ? '#0F0E1A' : '#F4F2EC');
   }, [isDark]);
 
   return (
