@@ -16,7 +16,9 @@
 - 迁移说明：旧 iCloud 目录 `~/Documents/trae_projects` 仅作备份保留。迁移时约 145,243 个云端占位（dataless）文件未复制
   （约 777MB，主要是旧 `node_modules`、旧版目录、旧 `.git`、`uploads/` 的 1608 个文件等）；仓库跟踪文件缺的 249 个已全部恢复
   （116 个来自本地对象库，132 个从 GitHub 补齐），`.tools` 的 `jvm.cfg` 已从旧目录取回（JDK 17 可用）。
-  后端根 `node_modules` 已用 `npm ci` 重装；前端 `npm run build` 在非 iCloud 下约 12 秒通过。
+  后端根 `node_modules` 已重装（`npm ci --ignore-scripts` + `npm rebuild sqlite3 bcrypt` + `prisma generate`），
+  `node server.js` 启动冒烟通过（`/api/health` 200）；`ffmpeg-static` 的二进制受 GitHub 下载受限未就绪，
+  需要时设 `FFMPEG_BIN` 指向系统 ffmpeg。前端 `npm run build` 在非 iCloud 下约 12 秒通过。
   如需旧 `uploads/` 等云端占位内容，请从旧 iCloud 目录取；确认无用前不要删除旧目录。
 - 不要提交的杂项：`docs/shisi-codex-handoff-2026-12-14.zip`（旧版交接压缩包）；
   历史杂项 `server 2.js`、`services/shortVideo/shortVideoWorker 2.js` 未迁移过来。
