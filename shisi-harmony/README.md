@@ -1,6 +1,6 @@
 # 拾思鸿蒙版（HarmonyOS NEXT）
 
-用 ArkWeb 复用 V2.0 React 前端，Core Speech Kit 提供离线语音识别。版本与安卓对齐：`3.11.0`（versionCode 56）。
+用 ArkWeb 复用 V2.0 React 前端，Core Speech Kit 提供离线语音识别。版本与安卓对齐：`3.12.0`（versionCode 57）。
 
 > 工程必须放在**纯 ASCII 路径**下，hvigor 不接受中文全角括号（`（V2.0）`）等字符，因此本工程独立于前端目录，放在仓库根的 `shisi-harmony/`。
 

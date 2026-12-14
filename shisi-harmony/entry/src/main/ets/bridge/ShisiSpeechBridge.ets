@@ -2,6 +2,7 @@ import { webview } from '@kit.ArkWeb';
 import { speechRecognizer } from '@kit.CoreSpeechKit';
 import { abilityAccessCtrl, common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
+import { window } from '@kit.ArkUI';
 
 interface SpeechResultItem {
   text?: string;
@@ -58,7 +59,25 @@ export class ShisiSpeechBridge {
   }
 
   getPlatformInfo(): string {
-    return '{"platform":"harmony","version":"3.11.0"}';
+    return '{"platform":"harmony","version":"3.12.0"}';
+  }
+
+  setSystemBarTheme(isDark: boolean): void {
+    const contentColor = isDark ? '#FFE8E6FF' : '#FF1C1C1E';
+    window.getLastWindow(this.context).then((win: window.Window) => {
+      win.setWindowSystemBarProperties({
+        statusBarColor: '#00000000',
+        navigationBarColor: '#00000000',
+        statusBarContentColor: contentColor,
+        navigationBarContentColor: contentColor,
+        isStatusBarLightIcon: isDark,
+        isNavigationBarLightIcon: isDark
+      }).catch((err: BusinessError) => {
+        console.error(`setSystemBarTheme failed: ${JSON.stringify(err)}`);
+      });
+    }).catch((err: BusinessError) => {
+      console.error(`getLastWindow failed: ${JSON.stringify(err)}`);
+    });
   }
 
   private ensurePermission(): Promise<boolean> {

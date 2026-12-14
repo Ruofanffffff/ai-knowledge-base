@@ -1,25 +1,197 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ParticleBackground } from '../components/ParticleBackground';
 import { api } from '../services/api';
 import { useNotes } from '../components/context/NoteContext';
+import { ShisiLogoMark } from '../components/ShisiLogo';
 import { motion, AnimatePresence, useAnimate } from 'motion/react';
 import {
-  Eye, EyeOff, Lock, Mail, User, ArrowRight, Brain,
+  Eye, EyeOff, Lock, Mail, User, ArrowRight,
   Phone, ShieldCheck, CheckCircle2, Sparkles, X, ChevronLeft,
 } from 'lucide-react';
 
-/* ─────────────────────────────────────────────────────
-   Global styles
-───────────────────────────────────────────────────── */
 const GLOBAL_CSS = `
-  .auth-input::placeholder  { color: rgba(99,102,241,0.38); }
-  .auth-input               { caret-color: rgba(99,102,241,0.90); }
-  .otp-input                { caret-color: transparent; text-align: center; }
-  .otp-input::selection     { background: rgba(99,102,241,0.22); }
+  .shisi-auth {
+    position: fixed; inset: 0; overflow: hidden; background: var(--hi-page-bg);
+    color: var(--ink); display: flex; flex-direction: column;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .shisi-auth * { box-sizing: border-box; }
+  .shisi-auth button { font-family: inherit; }
+  .shisi-auth-scroll {
+    flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column;
+    padding-bottom: calc(env(safe-area-inset-bottom) + 20px);
+  }
+  .shisi-auth-scroll > * { flex-shrink: 0; }
+  .shisi-auth-top {
+    padding: calc(env(safe-area-inset-top) + 8px) 20px 0;
+    display: flex; align-items: center;
+  }
+  .shisi-icon-btn {
+    width: 36px; height: 36px; border-radius: 50%; border: .5px solid var(--hair);
+    background: var(--surface); display: flex; align-items: center; justify-content: center;
+    color: var(--ink-2); padding: 0;
+  }
+  .shisi-icon-btn:active { transform: scale(.94); }
+  .shisi-auth-hero { padding: 26px 20px 0; text-align: center; }
+  .shisi-mark {
+    position: relative; overflow: hidden; width: 64px; height: 64px; border-radius: 27%; margin: 0 auto;
+    background: linear-gradient(152deg, #FDFCFF 0%, #F1EEFF 54%, #E9F4FF 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.96), inset 0 0 0 1px rgba(91,91,214,.09), 0 12px 28px -14px rgba(91,91,214,.34);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .shisi-mark::before {
+    content: ""; position: absolute; inset: 0;
+    background:
+      radial-gradient(82% 62% at 20% 0%, rgba(255,255,255,.9), transparent 62%),
+      radial-gradient(70% 55% at 88% 98%, rgba(160,205,255,.22), transparent 66%);
+  }
+  .shisi-mark svg { position: relative; z-index: 1; width: 100%; height: 100%; display: block; overflow: visible; }
+  .shisi-auth-hero h1 {
+    font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.3;
+    margin: 16px 0 0; color: var(--ink);
+  }
+  .shisi-auth-hero p { font-size: 13px; color: var(--ink-2); margin: 6px 0 0; line-height: 1.5; }
+  .shisi-auth-body { padding: 22px 20px 0; display: flex; flex-direction: column; gap: 14px; }
+  .shisi-card {
+    background: var(--surface); border-radius: 22px; border: .5px solid var(--hair);
+    box-shadow: 0 1px 0 rgba(0,0,0,.02), 0 10px 30px rgba(28,28,30,.05);
+  }
+  .shisi-card.flush { border-radius: 18px; overflow: hidden; }
+  .shisi-field-group { overflow: hidden; }
+  .shisi-field {
+    display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px;
+    background: var(--surface); transition: background .18s ease;
+  }
+  .shisi-field:focus-within { background: var(--surface-2); }
+  .shisi-field + .shisi-field { border-top: .5px solid var(--hair); }
+  .shisi-field > svg { color: var(--ink-3); flex-shrink: 0; }
+  .shisi-field input {
+    border: 0; outline: 0; background: transparent; flex: 1; font: inherit;
+    font-size: 15px; color: var(--ink); min-width: 0; line-height: 1.4; padding: 14px 0;
+  }
+  .shisi-field input::placeholder { color: var(--ink-3); }
+  .shisi-field-action {
+    flex-shrink: 0; white-space: nowrap; border: 0; background: transparent; padding: 4px 0;
+    font-size: 13.5px; font-weight: 500; color: var(--accent);
+    display: flex; align-items: center; gap: 4px;
+  }
+  .shisi-field-action:disabled { color: var(--ink-3); }
+  .shisi-field-err {
+    color: #D64545; font-size: 12px; line-height: 1.4; margin: -6px 2px 0;
+  }
+  .shisi-eyebtn {
+    flex-shrink: 0; border: 0; background: transparent; padding: 4px;
+    display: flex; color: var(--ink-3);
+  }
+  .shisi-auth-note { font-size: 12px; color: var(--ink-3); text-align: right; margin-top: -4px; padding-right: 3px; }
+  .shisi-link-btn {
+    border: 0; background: transparent; padding: 0; font-size: inherit;
+    color: var(--ink-2); font-weight: 500;
+  }
+  .shisi-btn {
+    appearance: none; border: 0; font: inherit; display: flex; align-items: center;
+    justify-content: center; gap: 7px; border-radius: 16px; height: 50px; padding: 0 20px;
+    width: 100%; font-size: 16px; font-weight: 600;
+    transition: transform .15s ease, opacity .15s;
+  }
+  .shisi-btn:active { transform: scale(.985); }
+  .shisi-btn:disabled { opacity: .65; }
+  .shisi-btn.primary {
+    background: var(--accent); color: #fff;
+    box-shadow: 0 8px 22px rgba(91,91,214,.26);
+  }
+  [data-theme="dark"] .shisi-auth .shisi-btn.primary { color: #141228; }
+  .shisi-btn.brand {
+    background: var(--surface); color: var(--ink); border: .5px solid var(--hair);
+    box-shadow: 0 1px 0 rgba(0,0,0,.02), 0 8px 20px rgba(28,28,30,.05);
+    font-size: 14px; font-weight: 500; height: 48px; border-radius: 14px;
+  }
+  .shisi-register-line { text-align: center; font-size: 13px; color: var(--ink-3); margin-top: -2px; }
+  .shisi-register-line button {
+    border: 0; background: transparent; padding: 0; font-size: inherit;
+    color: var(--accent); font-weight: 600;
+  }
+  .shisi-divider-or {
+    display: flex; align-items: center; gap: 12px; color: var(--ink-3);
+    font-size: 11.5px; margin: 6px 0 0;
+  }
+  .shisi-divider-or::before, .shisi-divider-or::after {
+    content: ""; flex: 1; height: .5px; background: var(--hair);
+  }
+  .shisi-social { display: flex; gap: 10px; }
+  .shisi-guest {
+    border: 0; background: transparent; width: 100%; padding: 6px 0;
+    text-align: center; font-size: 13.5px; color: var(--ink-2); font-weight: 500;
+  }
+  .shisi-legal {
+    margin-top: auto; padding: 18px 26px 0; text-align: center;
+    font-size: 11px; line-height: 1.6; color: var(--ink-3);
+  }
+  .shisi-legal .lk { color: var(--ink-2); }
+  .shisi-step-head {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    gap: 5px; margin-bottom: 6px;
+  }
+  .shisi-step-icon {
+    width: 48px; height: 48px; border-radius: 15px; background: var(--accent-soft);
+    color: var(--accent); display: flex; align-items: center; justify-content: center;
+    margin-bottom: 4px;
+  }
+  .shisi-step-head h2 {
+    margin: 0; font-size: 19px; font-weight: 700; color: var(--ink);
+    letter-spacing: -0.01em; line-height: 1.35;
+  }
+  .shisi-step-head p { margin: 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+  .shisi-step-head p b { color: var(--accent); font-weight: 600; }
+  .shisi-form-stack { display: flex; flex-direction: column; gap: 10px; }
+  .shisi-reg-flow { display: flex; flex-direction: column; }
+  .shisi-reg-hint { text-align: center; font-size: 13px; color: var(--ink-2); margin: 0; }
+  .shisi-reg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .shisi-method-card {
+    appearance: none; border: .5px solid var(--hair); background: var(--surface);
+    border-radius: 18px; padding: 16px 10px; display: flex; flex-direction: column;
+    align-items: center; gap: 5px;
+    box-shadow: 0 1px 0 rgba(0,0,0,.02), 0 8px 22px rgba(28,28,30,.04);
+    transition: transform .15s ease;
+  }
+  .shisi-method-card:active { transform: scale(.97); }
+  .shisi-method-tile {
+    width: 38px; height: 38px; border-radius: 11px;
+    display: flex; align-items: center; justify-content: center; margin-bottom: 3px;
+  }
+  .shisi-method-label { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+  .shisi-method-sub { font-size: 11px; color: var(--ink-3); }
+  .shisi-reg-tip { text-align: center; font-size: 11px; color: var(--ink-3); margin: 2px 0 0; }
+  .shisi-otp-input { outline: none; caret-color: transparent; text-align: center; }
+  .shisi-otp-row { display: flex; justify-content: center; gap: 8px; }
+  .shisi-modal-mask {
+    position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.55);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  .shisi-modal-wrap {
+    position: fixed; inset: 0; z-index: 51; display: flex; align-items: center;
+    justify-content: center; padding: 0 32px; pointer-events: none;
+  }
+  .shisi-modal {
+    pointer-events: auto; width: 100%; max-width: 320px; position: relative;
+    display: flex; flex-direction: column; align-items: center; border-radius: 24px;
+    background: var(--surface); color: var(--ink);
+    box-shadow: 0 28px 70px rgba(0,0,0,.32), 0 0 0 .5px var(--hair);
+    padding: 28px 24px 24px;
+  }
+  .shisi-modal-close {
+    position: absolute; top: 16px; right: 16px; width: 28px; height: 28px;
+    border-radius: 50%; border: 0; background: var(--accent-soft); color: var(--ink-2);
+    display: flex; align-items: center; justify-content: center; padding: 0;
+  }
+  .shisi-modal-title { font-size: 17px; font-weight: 700; margin: 0 0 4px; color: var(--ink); }
+  .shisi-modal-sub { font-size: 13px; color: var(--ink-2); margin: 0 0 20px; text-align: center; }
+  .shisi-modal-status { margin-top: 16px; font-size: 12px; color: var(--ink-3); text-align: center; }
+  .shisi-modal-cancel {
+    margin-top: 16px; padding: 8px 32px; border-radius: 999px; border: 0;
+    background: var(--accent-soft); color: var(--ink-2); font-size: 13px;
+  }
 `;
-
-
 
 const SLIDE = {
   enter: (dir: number) => ({ x: dir > 0 ? 56 : -56, opacity: 0 }),
@@ -27,9 +199,20 @@ const SLIDE = {
   exit:  (dir: number) => ({ x: dir > 0 ? -56 : 56, opacity: 0 }),
 };
 
-/* ─────────────────────────────────────────────────────
-   Confetti canvas (success burst)
-───────────────────────────────────────────────────── */
+function Spinner() {
+  return (
+    <motion.div
+      animate={{ rotate: 360 }}
+      transition={{ duration: 0.85, repeat: Infinity, ease: 'linear' }}
+      style={{
+        width: 20, height: 20, borderRadius: '50%',
+        border: '2.5px solid currentColor', borderTopColor: 'transparent',
+        opacity: 0.9,
+      }}
+    />
+  );
+}
+
 /* ─────────────────────────────────────────────────────
    Confetti canvas (success burst)
 ───────────────────────────────────────────────────── */
@@ -39,7 +222,7 @@ function ConfettiCanvas() {
     const canvas = ref.current; if (!canvas) return;
     const ctx = canvas.getContext('2d')!;
     canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
-    const COLS = ['#FF6B9D','#C05FF0','#5B8CF5','#3DD68C','#FFD166','#FF9A3C','#F06292','#80DEEA'];
+    const COLS = ['#5B5BD6', '#818CF8', '#34D399', '#F59E0B', '#F472B6', '#60A5FA'];
     interface C { x:number;y:number;vx:number;vy:number;col:string;w:number;h:number;rot:number;rv:number;life:number; }
     const cx = canvas.width/2, cy = canvas.height*0.38;
     const particles: C[] = Array.from({ length: 120 }, () => {
@@ -71,7 +254,7 @@ function ConfettiCanvas() {
     tick();
     return () => cancelAnimationFrame(raf);
   }, []);
-  return <canvas ref={ref} className="absolute inset-0 w-full h-full pointer-events-none" style={{ borderRadius: 24 }} />;
+  return <canvas ref={ref} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', borderRadius: 24 }} />;
 }
 
 /* ─────────────────────────────────────────────────────
@@ -135,82 +318,82 @@ function MockQRAlipay() {
 }
 
 /* ─────────────────────────────────────────────────────
-   Brand SVGs
+   Brand marks
 ───────────────────────────────────────────────────── */
-function WeChatSVG({ size = 22 }: { size?: number }) {
+function WeChatBrand({ size = 21 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" fill="none">
-      <path d="M19 6C11.27 6 5 11.45 5 18c0 3.7 1.87 7.02 4.83 9.31L9 31l4.13-2.07A17 17 0 0019 30c.5 0 1-.02 1.5-.07-.12-.64-.19-1.29-.19-1.93C20.31 21.71 25.5 18 32 18c.23 0 .46 0 .69.01C31.03 11.27 25.59 6 19 6z" fill="white"/>
-      <path d="M32 20c-6.63 0-12 4.48-12 10s5.37 10 12 10c1.77 0 3.43-.36 4.92-.98L43 42l-1.21-4.17C43.78 36.28 44 34.19 44 32c0-5.52-5.37-12-12-12z" fill="white"/>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
+      <rect width="24" height="24" rx="5.5" fill="#07C160" />
+      <g fill="#fff">
+        <path d="M10 4.2c-3.6 0-6.5 2.3-6.5 5.2 0 1.6.9 3.1 2.4 4.1l-.7 2.2 2.5-1.2c.7.2 1.5.3 2.3.3.2 0 .4 0 .6-.1a5.9 5.9 0 0 1-.1-1c0-2.8 2.7-5 6-5h.3C16.2 6.1 13.4 4.2 10 4.2z" />
+        <path d="M16.8 9.6c-2.9 0-5.2 1.9-5.2 4.2 0 1.3.8 2.5 2 3.3l-.6 1.8 2.1-1c.5.1 1.1.2 1.7.2 2.9 0 5.2-1.9 5.2-4.3s-2.3-4.2-5.2-4.2z" />
+      </g>
+      <g fill="#07C160">
+        <circle cx="7.7" cy="8.9" r=".9" />
+        <circle cx="12.1" cy="8.9" r=".9" />
+        <circle cx="14.9" cy="13.2" r=".8" />
+        <circle cx="18.6" cy="13.2" r=".8" />
+      </g>
     </svg>
   );
 }
-function AlipaySVG({ size = 22 }: { size?: number }) {
+
+function AlipayBrand({ size = 21 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48">
-      <text x="24" y="36" textAnchor="middle" fontSize="30" fontWeight="900"
-        fill="white" fontFamily="-apple-system,PingFang SC,sans-serif">支</text>
+    <svg width={size} height={size} viewBox="0 0 24 24" style={{ flexShrink: 0 }}>
+      <rect width="24" height="24" rx="5.5" fill="#1677FF" />
+      <text x="12" y="17.2" textAnchor="middle" fontSize="14.5" fontWeight="700" fill="#fff"
+        fontFamily="-apple-system, 'PingFang SC', sans-serif">支</text>
     </svg>
   );
 }
 
 /* ─────────────────────────────────────────────────────
-   GlassInput
+   Field / buttons
 ───────────────────────────────────────────────────── */
-interface InputProps {
+interface FieldProps {
   icon: React.ElementType; type?: string; placeholder: string;
   value: string; onChange: (v: string) => void; rightSlot?: React.ReactNode;
-  focused?: boolean; onFocus?: () => void; onBlur?: () => void; error?: string;
   inputMode?: React.InputHTMLAttributes<HTMLInputElement>['inputMode'];
 }
-function GlassInput({ icon: Icon, type, placeholder, value, onChange,
-  rightSlot, focused, onFocus, onBlur, error, inputMode }: InputProps) {
+function Field({ icon: Icon, type, placeholder, value, onChange, rightSlot, inputMode }: FieldProps) {
   return (
-    <div>
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 10, padding: '13px 16px', borderRadius: 16,
-        background: focused ? 'rgba(242,241,255,0.92)' : 'rgba(238,237,255,0.65)',
-        border: `1.5px solid ${focused ? 'rgba(99,102,241,0.55)' : error ? 'rgba(220,60,60,0.48)' : 'rgba(168,162,255,0.38)'}`,
-        boxShadow: focused
-          ? 'inset 0 1px 0 rgba(255,255,255,0.70), 0 0 0 3px rgba(99,102,241,0.08), 0 4px 20px rgba(99,102,241,0.06)'
-          : 'inset 0 1px 0 rgba(255,255,255,0.60)',
-        transition: 'all 0.22s ease',
-      }}>
-        <Icon size={15} style={{ color: focused ? '#6366F1' : 'rgba(139,138,230,0.60)', flexShrink: 0, transition: 'color 0.2s' }} />
-        <input type={type ?? 'text'} inputMode={inputMode} placeholder={placeholder} value={value}
-          onChange={e => onChange(e.target.value)} onFocus={onFocus} onBlur={onBlur}
-          className="flex-1 bg-transparent outline-none auth-input"
-          style={{ color: '#1E1B4B', fontSize: '14px', minWidth: 0 }} />
-        {rightSlot}
-      </div>
-      <AnimatePresence>
-        {error && (
-          <motion.p key="err" initial={{ opacity: 0, y: -4, height: 0 }} animate={{ opacity: 1, y: 0, height: 'auto' }}
-            exit={{ opacity: 0, y: -4, height: 0 }} transition={{ duration: 0.18 }}
-            style={{ color: 'rgba(220,60,60,0.88)', fontSize: '11.5px', marginTop: 5, paddingLeft: 4, display: 'flex', alignItems: 'center', gap: 3 }}>
-            <span style={{ fontSize: '10px' }}>⚠</span>{error}
-          </motion.p>
-        )}
-      </AnimatePresence>
+    <div className="shisi-field">
+      <Icon size={18} strokeWidth={1.7} />
+      <input
+        type={type ?? 'text'}
+        inputMode={inputMode}
+        placeholder={placeholder}
+        value={value}
+        onChange={e => onChange(e.target.value)}
+      />
+      {rightSlot}
     </div>
   );
 }
 
+function FieldError({ error }: { error?: string }) {
+  if (!error) return null;
+  return <p className="shisi-field-err">{error}</p>;
+}
+
 function EyeBtn({ show, toggle }: { show: boolean; toggle: () => void }) {
   return (
-    <motion.button whileTap={{ scale: 0.85 }} onClick={toggle} type="button" style={{ flexShrink: 0 }}>
-      {show ? <EyeOff size={14} style={{ color: 'rgba(139,138,230,0.58)' }} />
-             : <Eye    size={14} style={{ color: 'rgba(139,138,230,0.58)' }} />}
-    </motion.button>
+    <button type="button" className="shisi-eyebtn" onClick={toggle} aria-label={show ? '隐藏密码' : '显示密码'}>
+      {show ? <EyeOff size={16} /> : <Eye size={16} />}
+    </button>
   );
 }
 
-function Shimmer({ delay = 0 }: { delay?: number }) {
+function StepHead({ icon: Icon, title, sub }: {
+  icon?: React.ElementType; title: string; sub?: React.ReactNode;
+}) {
   return (
-    <motion.div animate={{ x: ['-130%','230%'] }}
-      transition={{ duration: 3.2, repeat: Infinity, ease: 'linear', repeatDelay: delay }}
-      className="absolute inset-0 pointer-events-none"
-      style={{ background: 'linear-gradient(90deg,transparent,rgba(255,255,255,0.18),transparent)', width: '40%' }} />
+    <div className="shisi-step-head">
+      {Icon && <div className="shisi-step-icon"><Icon size={22} strokeWidth={1.8} /></div>}
+      <h2>{title}</h2>
+      {sub && <p>{sub}</p>}
+    </div>
   );
 }
 
@@ -219,11 +402,13 @@ function Shimmer({ delay = 0 }: { delay?: number }) {
 ───────────────────────────────────────────────────── */
 function StepDots({ total, current }: { total: number; current: number }) {
   return (
-    <div className="flex items-center justify-center gap-2 mb-5">
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 18 }}>
       {Array.from({ length: total }, (_, i) => (
-        <motion.div key={i} animate={{ width: i === current ? 22 : 8, background: i < current ? '#22C55E' : i === current ? '#6366F1' : 'rgba(200,198,255,0.50)' }}
-          transition={{ duration: 0.32, ease: [0.16,1,0.3,1] }}
-          style={{ height: 8, borderRadius: 4, boxShadow: i === current ? '0 0 8px rgba(99,102,241,0.50)' : 'none' }} />
+        <motion.div
+          key={i}
+          animate={{ width: i === current ? 20 : 7, background: i <= current ? 'var(--accent)' : 'var(--hair)' }}
+          transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+          style={{ height: 7, borderRadius: 4 }} />
       ))}
     </div>
   );
@@ -260,11 +445,11 @@ function OtpBoxes({ value, onChange, error, shake: shakeIt }: {
 
   return (
     <div>
-      <motion.div animate={shakeIt ? { x: [0,-10,10,-10,7,-5,3,0] } : { x: 0 }}
-        transition={{ duration: 0.5 }} className="flex gap-2 justify-center">
+      <motion.div className="shisi-otp-row" animate={shakeIt ? { x: [0,-10,10,-10,7,-5,3,0] } : { x: 0 }}
+        transition={{ duration: 0.5 }}>
         {value.map((d, i) => (
-          <motion.div key={i} animate={d ? { scale: [1,1.22,0.95,1] } : { scale: 1 }}
-            transition={{ duration: 0.28, ease: 'backOut' }}>
+          <motion.div key={i} animate={d ? { scale: [1,1.18,0.97,1] } : { scale: 1 }}
+            transition={{ duration: 0.26, ease: 'backOut' }}>
             <input
               ref={el => { refs.current[i] = el; }}
               value={d} inputMode="numeric" maxLength={2}
@@ -272,13 +457,12 @@ function OtpBoxes({ value, onChange, error, shake: shakeIt }: {
               onKeyDown={e => handleKey(i, e)}
               onPaste={handlePaste}
               onFocus={e => { e.target.select(); }}
-              className="otp-input outline-none"
+              className="shisi-otp-input"
               style={{
-                width: 44, height: 54, borderRadius: 14, fontSize: '24px', fontWeight: 800,
-                background: d ? 'rgba(225,222,255,0.90)' : 'rgba(238,237,255,0.70)',
-                border: `2px solid ${d ? 'rgba(99,102,241,0.72)' : error ? 'rgba(220,60,60,0.50)' : 'rgba(168,162,255,0.38)'}`,
-                color: '#1E1B4B',
-                boxShadow: d ? '0 0 10px rgba(99,102,241,0.22)' : 'none',
+                width: 44, height: 52, borderRadius: 12, fontSize: '22px', fontWeight: 700,
+                background: d ? 'var(--accent-soft)' : 'var(--surface)',
+                border: `1.5px solid ${d ? 'var(--accent)' : error ? 'rgba(214,69,69,0.5)' : 'var(--hair)'}`,
+                color: 'var(--ink)',
                 transition: 'all 0.2s ease',
               }}
             />
@@ -289,8 +473,8 @@ function OtpBoxes({ value, onChange, error, shake: shakeIt }: {
         {error && (
           <motion.p key="otp-err" initial={{ opacity: 0, y: -4, height: 0 }} animate={{ opacity: 1, y: 0, height: 'auto' }}
             exit={{ opacity: 0, y: -4, height: 0 }} transition={{ duration: 0.18 }}
-            className="text-center mt-3" style={{ color: 'rgba(220,60,60,0.88)', fontSize: '12px' }}>
-            <span style={{ fontSize: '11px' }}>⚠</span> {error}
+            style={{ color: '#D64545', fontSize: '12px', textAlign: 'center', marginTop: 12 }}>
+            {error}
           </motion.p>
         )}
       </AnimatePresence>
@@ -317,15 +501,15 @@ function StrengthBar({ pwd }: { pwd: string }) {
   const s = pwdStrength(pwd);
   if (!pwd) return null;
   return (
-    <div className="mt-2 flex items-center gap-2">
-      <div className="flex gap-1 flex-1">
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: -2, padding: '0 4px' }}>
+      <div style={{ display: 'flex', gap: 4, flex: 1 }}>
         {[1,2,3,4].map(i => (
-          <motion.div key={i} animate={{ background: i <= s ? STRENGTH_COLOR[s] : 'rgba(200,198,255,0.55)', scaleX: i <= s ? 1 : 0.5 }}
+          <motion.div key={i} animate={{ background: i <= s ? STRENGTH_COLOR[s] : 'var(--hair)', scaleX: i <= s ? 1 : 0.5 }}
             transition={{ duration: 0.3 }} style={{ flex: 1, height: 3, borderRadius: 2, transformOrigin: 'left' }} />
         ))}
       </div>
       <motion.span key={s} initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }}
-        style={{ fontSize: '11px', color: STRENGTH_COLOR[s] || 'rgba(139,138,230,0.60)', minWidth: 20, textAlign: 'right' }}>
+        style={{ fontSize: '11px', color: STRENGTH_COLOR[s] || 'var(--ink-3)', minWidth: 20, textAlign: 'right' }}>
         {STRENGTH_LABEL[s]}
       </motion.span>
     </div>
@@ -343,20 +527,20 @@ function SuccessScreen({ onDone }: { onDone: () => void }) {
     return () => { clearInterval(t); clearTimeout(nav); };
   }, [onDone]);
   return (
-    <div className="relative flex flex-col items-center px-5 pb-7 pt-2">
+    <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '8px 8px 24px' }}>
       <ConfettiCanvas />
 
-      {/* Pulse ring */}
-      <div className="relative mb-5">
+      <div style={{ position: 'relative', marginBottom: 20 }}>
         <motion.div animate={{ scale: [1, 1.5, 1], opacity: [0.4, 0, 0] }}
           transition={{ duration: 2, repeat: Infinity, ease: 'easeOut' }}
-          className="absolute inset-0 rounded-full"
-          style={{ background: 'rgba(99,102,241,0.18)' }} />
+          style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: 'var(--accent-soft)' }} />
         <motion.div initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }}
           transition={{ type: 'spring', stiffness: 220, damping: 16, delay: 0.1 }}
-          className="w-20 h-20 rounded-full flex items-center justify-center relative"
-          style={{ background: 'linear-gradient(135deg,#C084FC,#7C3AED)', boxShadow: '0 12px 40px rgba(124,58,237,0.55)' }}>
-          <svg width="40" height="40" viewBox="0 0 50 50" fill="none">
+          style={{
+            width: 78, height: 78, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            position: 'relative', background: 'var(--accent)', boxShadow: '0 12px 34px rgba(91,91,214,0.42)',
+          }}>
+          <svg width="38" height="38" viewBox="0 0 50 50" fill="none">
             <motion.path d="M 12 26 L 22 36 L 40 15" stroke="white" strokeWidth="4"
               strokeLinecap="round" strokeLinejoin="round"
               initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}
@@ -365,36 +549,33 @@ function SuccessScreen({ onDone }: { onDone: () => void }) {
         </motion.div>
       </div>
 
-      {/* Title */}
       <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.45, duration: 0.5, ease: [0.16,1,0.3,1] }}
-        style={{ color: '#1E1B4B', fontSize: '22px', fontWeight: 900, letterSpacing: '-0.02em', marginBottom: 6 }}>
-        注册成功！🎉
+        style={{ color: 'var(--ink)', fontSize: '21px', fontWeight: 700, letterSpacing: '-0.02em', margin: '0 0 6px' }}>
+        注册成功
       </motion.p>
       <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.6, duration: 0.5 }}
-        style={{ color: 'rgba(99,102,241,0.65)', fontSize: '13.5px', marginBottom: 24, textAlign: 'center' }}>
-        欢迎加入 Hi Brain，探索你的思维宇宙
+        style={{ color: 'var(--ink-2)', fontSize: '13px', margin: '0 0 22px', textAlign: 'center' }}>
+        欢迎加入拾思，开始记录你的想法
       </motion.p>
 
-      {/* Stars */}
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}
-        className="flex gap-1 mb-6">
+        style={{ display: 'flex', gap: 5, marginBottom: 22 }}>
         {[0,1,2,3,4].map(i => (
           <motion.div key={i} initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }}
             transition={{ delay: 0.75 + i*0.08, type: 'spring', stiffness: 300, damping: 14 }}>
-            <Sparkles size={16} style={{ color: '#FFD166' }} />
+            <Sparkles size={15} style={{ color: 'var(--amber)' }} />
           </motion.div>
         ))}
       </motion.div>
 
-      {/* Progress bar */}
-      <div className="w-full" style={{ background: 'rgba(200,198,255,0.50)', borderRadius: 4, height: 4, overflow: 'hidden' }}>
+      <div style={{ width: '100%', background: 'var(--hair)', borderRadius: 4, height: 4, overflow: 'hidden' }}>
         <motion.div initial={{ width: '100%' }} animate={{ width: '0%' }}
           transition={{ duration: 3, ease: 'linear' }}
-          style={{ height: '100%', background: 'linear-gradient(90deg,#C084FC,#7C3AED)', borderRadius: 4 }} />
+          style={{ height: '100%', background: 'var(--accent)', borderRadius: 4 }} />
       </div>
-      <p className="mt-2" style={{ color: 'rgba(99,102,241,0.52)', fontSize: '12px' }}>{countdown}s 后进入 Hi Brain</p>
+      <p style={{ marginTop: 8, color: 'var(--ink-3)', fontSize: '12px' }}>{countdown}s 后进入拾思</p>
     </div>
   );
 }
@@ -419,11 +600,9 @@ export function Auth() {
   const [tab,        setTab]       = useState<Tab>('login');
   const [method,     setMethod]    = useState<Method>('phone');
   const [showPwd,    setShowPwd]   = useState(false);
-  const [showPwd2,   setShowPwd2]  = useState(false);
   const [loading,    setLoading]   = useState(false);
   const [success,    setSuccess]   = useState(false);
   const [countdown,  setCountdown] = useState(0);
-  const [focusedField, setFocused] = useState<string | null>(null);
   const [errors,     setErrors]    = useState<Record<string, string>>({});
   const [form, setForm] = useState({ phone: '', email: '', password: '', confirm: '', nickname: '', code: '' });
 
@@ -449,7 +628,6 @@ export function Auth() {
   const [showRegPwd, setShowRegPwd]= useState(false);
   const [showRegPwd2,setShowRegPwd2] = useState(false);
   const [regLoading, setRegLoading]= useState(false);
-  const [regFocused, setRegFocused]= useState<string|null>(null);
 
   /* ── Modal state ──────────────────────────────── */
   const [wechatOpen, setWechatOpen]= useState(false);
@@ -487,7 +665,6 @@ export function Auth() {
     setForm(f => ({ ...f, [k]: v }));
     if (errors[k]) setErrors(e => ({ ...e, [k]: '' }));
   };
-  const F = (k: string) => ({ focused: focusedField === k, onFocus: () => setFocused(k), onBlur: () => setFocused(null), error: errors[k] });
   const shake = () => { if (formScope.current) animateForm(formScope.current, { x: [0,-9,9,-9,6,-4,2,0] }, { duration: 0.45 }); };
 
   const sendCode = () => {
@@ -506,8 +683,6 @@ export function Auth() {
       if (!form.code || form.code.length < 4) e.code  = '请输入验证码';
     } else {
       if (!form.email.trim()) { e.email = '请输入邮箱或账号'; }
-      // 移除邮箱格式强制校验，允许用户名登录
-      // if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email    = '邮箱格式不正确';
       if (!form.password || form.password.length < 6)      e.password = '密码至少6位';
     }
     setErrors(e); return Object.keys(e).length === 0;
@@ -548,25 +723,22 @@ export function Auth() {
     }
   };
 
-  /* ── SMS ring sub-component ───────────────────── */
+  /* ── SMS button ───────────────────────────────── */
   const SmsBtn = () => {
-    const r = 8, circ = 2 * Math.PI * r;
+    const r = 6.5, circ = 2 * Math.PI * r;
     return (
-      <motion.button whileTap={{ scale: 0.9 }} onClick={sendCode} disabled={countdown > 0} type="button"
-        style={{ flexShrink:0, whiteSpace:'nowrap', fontSize:'12px', fontWeight:600,
-          color: countdown > 0 ? 'rgba(139,138,230,0.55)' : '#6366F1',
-          display:'flex', alignItems:'center', gap:4, padding:'2px 0' }}>
+      <button type="button" className="shisi-field-action" onClick={sendCode} disabled={countdown > 0}>
         {countdown > 0 ? (
           <>
-            <svg width="20" height="20" style={{ transform: 'rotate(-90deg)', flexShrink:0 }}>
-              <circle cx="10" cy="10" r={r} fill="none" stroke="rgba(200,198,255,0.55)" strokeWidth="2.2" />
-              <circle cx="10" cy="10" r={r} fill="none" stroke="rgba(99,102,241,0.80)" strokeWidth="2.2"
-                strokeDasharray={circ} strokeDashoffset={circ*(countdown/60)} style={{ transition:'stroke-dashoffset 1s linear' }} />
+            <svg width="16" height="16" viewBox="0 0 16 16" style={{ transform: 'rotate(-90deg)', flexShrink: 0 }}>
+              <circle cx="8" cy="8" r={r} fill="none" stroke="var(--hair)" strokeWidth="2" />
+              <circle cx="8" cy="8" r={r} fill="none" stroke="var(--accent)" strokeWidth="2"
+                strokeDasharray={circ} strokeDashoffset={circ*(countdown/60)} style={{ transition: 'stroke-dashoffset 1s linear' }} />
             </svg>
-            <span style={{ minWidth:22 }}>{countdown}s</span>
+            {countdown}s
           </>
-        ) : '发送'}
-      </motion.button>
+        ) : '获取验证码'}
+      </button>
     );
   };
 
@@ -578,8 +750,8 @@ export function Auth() {
     wxTimers.current.push(setTimeout(() => {
         setWxStep('done');
         wxTimers.current.push(setTimeout(async () => {
-          setWechatOpen(false); 
-          localStorage.setItem('hi_brain_authed','1'); 
+          setWechatOpen(false);
+          localStorage.setItem('hi_brain_authed','1');
           await refreshNotes();
           navigate('/home');
         }, 800));
@@ -594,8 +766,8 @@ export function Auth() {
     apTimers.current.push(setTimeout(() => {
         setApStep('done');
         apTimers.current.push(setTimeout(async () => {
-          setAlipayOpen(false); 
-          localStorage.setItem('hi_brain_authed','1'); 
+          setAlipayOpen(false);
+          localStorage.setItem('hi_brain_authed','1');
           await refreshNotes();
           navigate('/home');
         }, 800));
@@ -626,28 +798,24 @@ export function Auth() {
         startRegCd();
         goForward(setPhoneStep);
       } else {
-        // 即使后端返回失败（例如没有短信服务），也允许进入下一步（模拟验证码）
         console.warn('验证码发送失败（可能无短信服务），启用前端模拟模式:', data.message);
         startRegCd();
         goForward(setPhoneStep);
       }
     } catch (err: any) {
-      // 在测试环境中，即使请求失败也允许通过（模拟验证码发送）
-      // 这是一个临时的前端兜底方案，确保用户可以继续注册流程
       console.warn('验证码发送请求失败，启用前端模拟模式:', err);
       startRegCd();
       goForward(setPhoneStep);
-      // setRegPhoneErr(err.response?.data?.message || '发送验证码失败');
     }
   };
 
   // Phone step 1 → 2
   const handleOtpVerify = async () => {
     if (otp.some(d => !d)) { setOtpError('请输入完整的6位验证码'); setOtpShake(true); setTimeout(() => setOtpShake(false), 600); return; }
-    
+
     const code = otp.join('');
     if (code !== '123456') {
-      setOtpError('验证码错误 (测试环境请输入 123456)');
+      setOtpError('验证码错误（测试环境请输入 123456）');
       setOtpShake(true); setTimeout(() => setOtpShake(false), 600);
       return;
     }
@@ -668,7 +836,7 @@ export function Auth() {
     if (!ok) return;
     setRegNickErr(''); setRegPwdErr(''); setRegPwd2Err('');
     setRegLoading(true);
-    
+
     try {
       const { data } = await api.post('/auth/register', {
         phone: regPhone.replace(/\D/g,''),
@@ -676,7 +844,7 @@ export function Auth() {
         username: regNick,
         code: '123456'
       });
-      
+
       if (data.success) {
         if (data.data?.accessToken) {
           localStorage.setItem('access_token', data.data.accessToken);
@@ -716,14 +884,14 @@ export function Auth() {
     if (!regNick.trim()) { setRegNickErr('请输入昵称'); return; }
     setRegNickErr('');
     setRegLoading(true);
-    
+
     try {
       const { data } = await api.post('/auth/register', {
         email: regEmail,
         password: regPwd,
         username: regNick
       });
-      
+
       if (data.success) {
         if (data.data?.accessToken) {
           localStorage.setItem('access_token', data.data.accessToken);
@@ -757,201 +925,106 @@ export function Auth() {
     if (t === 'register') resetReg();
   };
 
-  /* ─────────────────────────────────────────────────
-     Registration method selection screen
-  ──────────────────────────────────────────────────*/
+  /* ── Registration method selection screen ─────── */
   const REG_METHODS = [
-    { key: 'phone', icon: Phone, label: '手机号注册', sub: '短信验证快速注册', bg: 'linear-gradient(135deg,#8B5CF6,#6D28D9)', shadow: 'rgba(109,40,217,0.5)' },
-    { key: 'email', icon: Mail,  label: '邮箱注册',   sub: '邮件验证安全稳定', bg: 'linear-gradient(135deg,#3B82F6,#1D4ED8)', shadow: 'rgba(29,78,216,0.5)' },
-    { key: 'wechat',  icon: null, label: '微信一键注册', sub: '授权即完成注册', bg: 'linear-gradient(135deg,#22C55E,#15803D)', shadow: 'rgba(21,128,61,0.5)' },
-    { key: 'alipay',  icon: null, label: '支付宝注册',  sub: '实名认证更安全',  bg: 'linear-gradient(135deg,#3B82F6,#1677FF)', shadow: 'rgba(22,119,255,0.5)' },
+    { key: 'phone', icon: Phone, label: '手机号注册', sub: '短信验证快速注册', color: 'var(--accent)', bg: 'var(--accent-soft)' },
+    { key: 'email', icon: Mail,  label: '邮箱注册',   sub: '邮件验证安全稳定', color: '#3B82F6', bg: 'rgba(59,130,246,0.12)' },
+    { key: 'wechat', icon: null, label: '微信一键注册', sub: '授权即完成注册', color: '#07C160', bg: 'rgba(7,193,96,0.12)' },
+    { key: 'alipay', icon: null, label: '支付宝注册',  sub: '实名认证更安全',  color: '#1677FF', bg: 'rgba(22,119,255,0.12)' },
   ];
 
   const RegMethodSelect = () => (
-    <div className="px-5 pb-5">
-      <motion.p initial={{ opacity:0, y:8 }} animate={{ opacity:1, y:0 }} transition={{ delay:0.05 }}
-        style={{ color:'rgba(99,102,241,0.65)', fontSize:'13px', marginBottom:16, textAlign:'center' }}>
-        选择注册方式
-      </motion.p>
-      <div className="grid grid-cols-2 gap-3">
+    <div className="shisi-form-stack">
+      <p className="shisi-reg-hint">选择注册方式</p>
+      <div className="shisi-reg-grid">
         {REG_METHODS.map((m, i) => (
-          <motion.button key={m.key}
-            initial={{ opacity:0, y:20, scale:0.94 }} animate={{ opacity:1, y:0, scale:1 }}
-            transition={{ delay: i*0.07, duration:0.4, ease:[0.16,1,0.3,1] }}
-            whileHover={{ y:-3, boxShadow:`0 14px 32px ${m.shadow}` }}
-            whileTap={{ scale:0.95 }}
+          <motion.button key={m.key} type="button"
+            initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.05, duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            whileTap={{ scale: 0.97 }}
             onClick={() => {
               if (m.key === 'wechat') { openWeChat(true); }
               else if (m.key === 'alipay') { openAlipay(true); }
               else { setDirection(1); setRegMode(m.key as RegMode); }
             }}
-            className="relative overflow-hidden rounded-2xl flex flex-col items-center justify-center py-4 gap-2"
-            style={{ background: m.bg, boxShadow:`0 8px 24px ${m.shadow}`, minHeight:100 }}
+            className="shisi-method-card"
           >
-            <Shimmer delay={i*0.6+1} />
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center"
-              style={{ background: 'rgba(255,255,255,0.2)' }}>
-              {m.key === 'wechat' ? <WeChatSVG size={20} />
-              : m.key === 'alipay' ? <AlipaySVG size={20} />
-              : m.icon ? <m.icon size={18} color="white" />
-              : null}
-            </div>
-            <span style={{ color:'white', fontSize:'12.5px', fontWeight:700 }}>{m.label}</span>
-            <span style={{ color:'rgba(255,255,255,0.65)', fontSize:'10.5px', textAlign:'center', paddingInline:4 }}>{m.sub}</span>
+            <span className="shisi-method-tile" style={{ background: m.bg, color: m.color }}>
+              {m.key === 'wechat' ? <WeChatBrand size={26} />
+                : m.key === 'alipay' ? <AlipayBrand size={26} />
+                : m.icon ? <m.icon size={20} /> : null}
+            </span>
+            <span className="shisi-method-label">{m.label}</span>
+            <span className="shisi-method-sub">{m.sub}</span>
           </motion.button>
         ))}
       </div>
-      <motion.p initial={{ opacity:0 }} animate={{ opacity:1 }} transition={{ delay:0.4 }}
-        className="text-center mt-4" style={{ color:'rgba(99,102,241,0.42)', fontSize:'11px' }}>
-        注册即代表同意《用户协议》及《隐私政策》
-      </motion.p>
+      <p className="shisi-reg-tip">注册即代表同意《用户协议》及《隐私政策》</p>
     </div>
   );
 
   /* ── Phone registration flow ──────────────────── */
   const PHONE_STEP_COUNT = 3;
   const PhoneStep0 = () => (
-    <div className="space-y-4">
-      <div className="text-center mb-2">
-        <motion.div initial={{ scale:0 }} animate={{ scale:1 }} transition={{ type:'spring', stiffness:260, damping:16 }}
-          className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-3"
-          style={{ background:'linear-gradient(135deg,#8B5CF6,#6D28D9)', boxShadow:'0 8px 24px rgba(109,40,217,0.5)' }}>
-          <Phone size={24} color="white" />
-        </motion.div>
-        <p style={{ color:'#1E1B4B', fontSize:'17px', fontWeight:800 }}>输入手机号</p>
-        <p style={{ color:'rgba(99,102,241,0.62)', fontSize:'12.5px', marginTop:3 }}>我们将向您发送6位验证码</p>
+    <div className="shisi-form-stack">
+      <StepHead icon={Phone} title="输入手机号" sub="我们将向你发送 6 位验证码" />
+      <div className="shisi-card flush shisi-field-group">
+        <Field icon={Phone} placeholder="请输入11位手机号" value={regPhone} inputMode="numeric"
+          onChange={v => { setRegPhone(v.replace(/\D/g,'').slice(0,11)); setRegPhoneErr(''); }} />
       </div>
-      <GlassInput icon={Phone} placeholder="请输入11位手机号" value={regPhone} inputMode="numeric"
-        onChange={v => { setRegPhone(v.replace(/\D/g,'').slice(0,11)); setRegPhoneErr(''); }}
-        focused={regFocused==='rph'} onFocus={() => setRegFocused('rph')} onBlur={() => setRegFocused(null)}
-        error={regPhoneErr} />
-      <motion.button whileTap={{ scale:0.97 }} onClick={handlePhoneSend}
-        className="w-full py-[14px] rounded-2xl flex items-center justify-center gap-2 relative overflow-hidden"
-        style={{ background:'linear-gradient(135deg,#8B5CF6,#6D28D9)', boxShadow:'0 8px 28px rgba(109,40,217,0.45)' }}>
-        <Shimmer delay={0.8} />
-        <span style={{ color:'white', fontSize:'15px', fontWeight:800 }}>获取验证码</span>
-        <ArrowRight size={16} color="white" strokeWidth={2.5} />
-      </motion.button>
+      <FieldError error={regPhoneErr} />
+      <button type="button" className="shisi-btn primary" onClick={handlePhoneSend}>
+        获取验证码 <ArrowRight size={16} strokeWidth={2.5} />
+      </button>
     </div>
   );
 
-  const PhoneStep1 = () => {
-    const r = 8, circ = 2*Math.PI*r;
-    return (
-      <div className="space-y-5">
-        <div className="text-center mb-1">
-          <motion.div initial={{ scale:0 }} animate={{ scale:1 }} transition={{ type:'spring', stiffness:260, damping:16 }}
-            className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-3"
-            style={{ background:'linear-gradient(135deg,#8B5CF6,#6D28D9)', boxShadow:'0 8px 24px rgba(109,40,217,0.5)' }}>
-            <ShieldCheck size={24} color="white" />
-          </motion.div>
-          <p style={{ color:'#1E1B4B', fontSize:'17px', fontWeight:800 }}>输入验证码</p>
-          <p style={{ color:'rgba(99,102,241,0.62)', fontSize:'12.5px', marginTop:3 }}>
-            已发送至 <span style={{ color:'#6366F1', fontWeight:600 }}>{regPhone.slice(0,3)}****{regPhone.slice(-4)}</span>
-          </p>
-        </div>
-
-        <OtpBoxes value={otp} onChange={setOtp} error={otpError} shake={otpShake} />
-
-        {/* Resend */}
-        <div className="flex justify-center">
-          <motion.button whileTap={{ scale:0.9 }} onClick={() => { if (regCd === 0) startRegCd(); }}
-            disabled={regCd > 0}
-            style={{ fontSize:'12.5px', color: regCd > 0 ? 'rgba(139,138,230,0.55)' : '#6366F1',
-              display:'flex', alignItems:'center', gap:4, fontWeight:500 }}>
-            {regCd > 0 ? (
-              <>
-                <svg width="18" height="18" style={{ transform:'rotate(-90deg)' }}>
-                  <circle cx="9" cy="9" r={r} fill="none" stroke="rgba(200,198,255,0.55)" strokeWidth="2" />
-                  <circle cx="9" cy="9" r={r} fill="none" stroke="rgba(99,102,241,0.80)" strokeWidth="2"
-                    strokeDasharray={circ} strokeDashoffset={circ*(regCd/60)} style={{ transition:'stroke-dashoffset 1s linear' }} />
-                </svg>
-                {regCd}s 后可重发
-              </>
-            ) : '重新发送验证码'}
-          </motion.button>
-        </div>
-
-        <motion.button whileTap={{ scale:0.97 }} onClick={handleOtpVerify} disabled={regLoading}
-          className="w-full py-[14px] rounded-2xl flex items-center justify-center gap-2 relative overflow-hidden"
-          style={{ background: otp.every(d=>d) ? 'linear-gradient(135deg,#8B5CF6,#6366F1)' : 'rgba(238,237,255,0.65)',
-            boxShadow: otp.every(d=>d) ? '0 8px 28px rgba(99,102,241,0.42)' : 'none',
-            transition:'all 0.3s ease' }}>
-          {otp.every(d=>d) && <Shimmer delay={0.5} />}
-          <AnimatePresence mode="wait">
-            {regLoading ? (
-              <motion.div key="ld" initial={{ opacity:0, scale:0.6 }} animate={{ opacity:1, scale:1 }} exit={{ opacity:0, scale:0.6 }}>
-                <motion.div animate={{ rotate:360 }} transition={{ duration:0.85, repeat:Infinity, ease:'linear' }}
-                  style={{ width:20, height:20, borderRadius:'50%', border:'2.5px solid rgba(255,255,255,0.25)', borderTopColor:'white' }} />
-              </motion.div>
-            ) : (
-              <motion.span key="lbl" initial={{ opacity:0 }} animate={{ opacity:1 }}
-                style={{ color: otp.every(d=>d) ? 'white' : 'rgba(140,138,220,0.65)', fontSize:'15px', fontWeight:800 }}>
-                下一步
-              </motion.span>
-            )}
-          </AnimatePresence>
-        </motion.button>
+  const PhoneStep1 = () => (
+    <div className="shisi-form-stack">
+      <StepHead icon={ShieldCheck} title="输入验证码"
+        sub={<>已发送至 <b>{regPhone.slice(0,3)}****{regPhone.slice(-4)}</b></>} />
+      <OtpBoxes value={otp} onChange={setOtp} error={otpError} shake={otpShake} />
+      <div style={{ display: 'flex', justifyContent: 'center' }}>
+        <button type="button" onClick={() => { if (regCd === 0) startRegCd(); }} disabled={regCd > 0}
+          style={{
+            border: 0, background: 'transparent', fontSize: 12.5, fontWeight: 500,
+            color: regCd > 0 ? 'var(--ink-3)' : 'var(--accent)', padding: '4px 0',
+          }}>
+          {regCd > 0 ? `${regCd}s 后可重发` : '重新发送验证码'}
+        </button>
       </div>
-    );
-  };
+      <button type="button" className="shisi-btn primary" onClick={handleOtpVerify} disabled={regLoading}
+        style={{ opacity: otp.every(d => d) || regLoading ? 1 : 0.5 }}>
+        {regLoading ? <Spinner /> : '下一步'}
+      </button>
+    </div>
+  );
 
   const PhoneStep2 = () => (
-    <div className="space-y-3">
-      <div className="text-center mb-2">
-        <motion.div initial={{ scale:0 }} animate={{ scale:1 }} transition={{ type:'spring', stiffness:260, damping:16 }}
-          className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-3"
-          style={{ background:'linear-gradient(135deg,#8B5CF6,#6D28D9)', boxShadow:'0 8px 24px rgba(109,40,217,0.5)' }}>
-          <User size={24} color="white" />
-        </motion.div>
-        <p style={{ color:'#1E1B4B', fontSize:'17px', fontWeight:800 }}>完善个人资料</p>
-        <p style={{ color:'rgba(99,102,241,0.62)', fontSize:'12.5px', marginTop:3 }}>设置昵称与密码，开启探索之旅</p>
-      </div>
-
-      {/* Nickname */}
-      <div>
-        <GlassInput icon={User} placeholder="起个好听的昵称" value={regNick}
+    <div className="shisi-form-stack">
+      <StepHead icon={User} title="完善个人资料" sub="设置昵称与密码，开启探索之旅" />
+      <div className="shisi-card flush shisi-field-group">
+        <Field icon={User} placeholder="起个好听的昵称" value={regNick}
           onChange={v => { setRegNick(v.slice(0,16)); setRegNickErr(''); }}
-          focused={regFocused==='nick'} onFocus={() => setRegFocused('nick')} onBlur={() => setRegFocused(null)}
-          error={regNickErr}
-          rightSlot={<span style={{ color:'rgba(99,102,241,0.45)', fontSize:'11px', flexShrink:0 }}>{regNick.length}/16</span>} />
+          rightSlot={<span style={{ color: 'var(--ink-3)', fontSize: 11, flexShrink: 0 }}>{regNick.length}/16</span>} />
       </div>
-
-      {/* Password */}
-      <div>
-        <GlassInput icon={Lock} type={showRegPwd ? 'text' : 'password'} placeholder="设置登录密码（至少6位）"
+      <FieldError error={regNickErr} />
+      <div className="shisi-card flush shisi-field-group">
+        <Field icon={Lock} type={showRegPwd ? 'text' : 'password'} placeholder="设置登录密码（至少6位）"
           value={regPwd} onChange={v => { setRegPwd(v); setRegPwdErr(''); }}
-          focused={regFocused==='rpwd'} onFocus={() => setRegFocused('rpwd')} onBlur={() => setRegFocused(null)}
-          error={regPwdErr}
           rightSlot={<EyeBtn show={showRegPwd} toggle={() => setShowRegPwd(v => !v)} />} />
-        <StrengthBar pwd={regPwd} />
       </div>
-
-      {/* Confirm */}
-      <GlassInput icon={Lock} type={showRegPwd2 ? 'text' : 'password'} placeholder="确认密码"
-        value={regPwd2} onChange={v => { setRegPwd2(v); setRegPwd2Err(''); }}
-        focused={regFocused==='rpwd2'} onFocus={() => setRegFocused('rpwd2')} onBlur={() => setRegFocused(null)}
-        error={regPwd2Err}
-        rightSlot={<EyeBtn show={showRegPwd2} toggle={() => setShowRegPwd2(v => !v)} />} />
-
-      <motion.button whileTap={{ scale:0.97 }} onClick={handlePhoneProfile} disabled={regLoading}
-        className="w-full py-[14px] rounded-2xl flex items-center justify-center gap-2 relative overflow-hidden mt-1"
-        style={{ background:'linear-gradient(135deg,#8B5CF6,#6D28D9)', boxShadow:'0 8px 28px rgba(109,40,217,0.45)' }}>
-        <Shimmer delay={0.6} />
-        <AnimatePresence mode="wait">
-          {regLoading ? (
-            <motion.div key="ld" initial={{ opacity:0, scale:0.6 }} animate={{ opacity:1, scale:1 }} exit={{ opacity:0, scale:0.6 }}>
-              <motion.div animate={{ rotate:360 }} transition={{ duration:0.85, repeat:Infinity, ease:'linear' }}
-                style={{ width:20, height:20, borderRadius:'50%', border:'2.5px solid rgba(255,255,255,0.25)', borderTopColor:'white' }} />
-            </motion.div>
-          ) : (
-            <motion.div key="lbl" initial={{ opacity:0 }} animate={{ opacity:1 }} className="flex items-center gap-2">
-              <Sparkles size={16} color="white" />
-              <span style={{ color:'white', fontSize:'15px', fontWeight:800 }}>完成注册</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.button>
+      <StrengthBar pwd={regPwd} />
+      <FieldError error={regPwdErr} />
+      <div className="shisi-card flush shisi-field-group">
+        <Field icon={Lock} type={showRegPwd2 ? 'text' : 'password'} placeholder="确认密码"
+          value={regPwd2} onChange={v => { setRegPwd2(v); setRegPwd2Err(''); }}
+          rightSlot={<EyeBtn show={showRegPwd2} toggle={() => setShowRegPwd2(v => !v)} />} />
+      </div>
+      <FieldError error={regPwd2Err} />
+      <button type="button" className="shisi-btn primary" onClick={handlePhoneProfile} disabled={regLoading}>
+        {regLoading ? <Spinner /> : <>完成注册 <Sparkles size={16} /></>}
+      </button>
     </div>
   );
 
@@ -959,98 +1032,53 @@ export function Auth() {
   const EMAIL_STEP_COUNT = 3;
 
   const EmailStep0 = () => (
-    <div className="space-y-4">
-      <div className="text-center mb-2">
-        <motion.div initial={{ scale:0 }} animate={{ scale:1 }} transition={{ type:'spring', stiffness:260, damping:16 }}
-          className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-3"
-          style={{ background:'linear-gradient(135deg,#3B82F6,#1D4ED8)', boxShadow:'0 8px 24px rgba(29,78,216,0.5)' }}>
-          <Mail size={24} color="white" />
-        </motion.div>
-        <p style={{ color:'#1E1B4B', fontSize:'17px', fontWeight:800 }}>输入邮箱地址</p>
-        <p style={{ color:'rgba(99,102,241,0.62)', fontSize:'12.5px', marginTop:3 }}>请使用有效的邮箱地址</p>
+    <div className="shisi-form-stack">
+      <StepHead icon={Mail} title="输入邮箱地址" sub="请使用有效的邮箱地址" />
+      <div className="shisi-card flush shisi-field-group">
+        <Field icon={Mail} placeholder="请输入邮箱地址" value={regEmail} inputMode="email"
+          onChange={v => { setRegEmail(v); setRegEmailErr(''); }} />
       </div>
-      <GlassInput icon={Mail} placeholder="请输入邮箱地址" value={regEmail} inputMode="email"
-        onChange={v => { setRegEmail(v); setRegEmailErr(''); }}
-        focused={regFocused==='rem'} onFocus={() => setRegFocused('rem')} onBlur={() => setRegFocused(null)}
-        error={regEmailErr} />
-      <motion.button whileTap={{ scale:0.97 }} onClick={handleEmailNext}
-        className="w-full py-[14px] rounded-2xl flex items-center justify-center gap-2 relative overflow-hidden"
-        style={{ background:'linear-gradient(135deg,#3B82F6,#1D4ED8)', boxShadow:'0 8px 28px rgba(29,78,216,0.45)' }}>
-        <Shimmer delay={0.8} />
-        <span style={{ color:'white', fontSize:'15px', fontWeight:800 }}>下一步</span>
-        <ArrowRight size={16} color="white" strokeWidth={2.5} />
-      </motion.button>
+      <FieldError error={regEmailErr} />
+      <button type="button" className="shisi-btn primary" onClick={handleEmailNext}>
+        下一步 <ArrowRight size={16} strokeWidth={2.5} />
+      </button>
     </div>
   );
 
   const EmailStep1 = () => (
-    <div className="space-y-3">
-      <div className="text-center mb-2">
-        <motion.div initial={{ scale:0 }} animate={{ scale:1 }} transition={{ type:'spring', stiffness:260, damping:16 }}
-          className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-3"
-          style={{ background:'linear-gradient(135deg,#3B82F6,#1D4ED8)', boxShadow:'0 8px 24px rgba(29,78,216,0.5)' }}>
-          <Lock size={24} color="white" />
-        </motion.div>
-        <p style={{ color:'#1E1B4B', fontSize:'17px', fontWeight:800 }}>设置登录密码</p>
-        <p style={{ color:'rgba(99,102,241,0.62)', fontSize:'12.5px', marginTop:3 }}>请设置一个安全的密码</p>
-      </div>
-      <div>
-        <GlassInput icon={Lock} type={showRegPwd ? 'text' : 'password'} placeholder="登录密码（至少6位）"
+    <div className="shisi-form-stack">
+      <StepHead icon={Lock} title="设置登录密码" sub="请设置一个安全的密码" />
+      <div className="shisi-card flush shisi-field-group">
+        <Field icon={Lock} type={showRegPwd ? 'text' : 'password'} placeholder="登录密码（至少6位）"
           value={regPwd} onChange={v => { setRegPwd(v); setRegPwdErr(''); }}
-          focused={regFocused==='rpwd'} onFocus={() => setRegFocused('rpwd')} onBlur={() => setRegFocused(null)}
-          error={regPwdErr}
           rightSlot={<EyeBtn show={showRegPwd} toggle={() => setShowRegPwd(v => !v)} />} />
-        <StrengthBar pwd={regPwd} />
       </div>
-      <GlassInput icon={Lock} type={showRegPwd2 ? 'text' : 'password'} placeholder="确认密码"
-        value={regPwd2} onChange={v => { setRegPwd2(v); setRegPwd2Err(''); }}
-        focused={regFocused==='rpwd2'} onFocus={() => setRegFocused('rpwd2')} onBlur={() => setRegFocused(null)}
-        error={regPwd2Err}
-        rightSlot={<EyeBtn show={showRegPwd2} toggle={() => setShowRegPwd2(v => !v)} />} />
-      <motion.button whileTap={{ scale:0.97 }} onClick={handlePassNext}
-        className="w-full py-[14px] rounded-2xl flex items-center justify-center gap-2 relative overflow-hidden mt-1"
-        style={{ background:'linear-gradient(135deg,#3B82F6,#1D4ED8)', boxShadow:'0 8px 28px rgba(29,78,216,0.45)' }}>
-        <Shimmer delay={0.8} />
-        <span style={{ color:'white', fontSize:'15px', fontWeight:800 }}>下一步</span>
-        <ArrowRight size={16} color="white" strokeWidth={2.5} />
-      </motion.button>
+      <StrengthBar pwd={regPwd} />
+      <FieldError error={regPwdErr} />
+      <div className="shisi-card flush shisi-field-group">
+        <Field icon={Lock} type={showRegPwd2 ? 'text' : 'password'} placeholder="确认密码"
+          value={regPwd2} onChange={v => { setRegPwd2(v); setRegPwd2Err(''); }}
+          rightSlot={<EyeBtn show={showRegPwd2} toggle={() => setShowRegPwd2(v => !v)} />} />
+      </div>
+      <FieldError error={regPwd2Err} />
+      <button type="button" className="shisi-btn primary" onClick={handlePassNext}>
+        下一步 <ArrowRight size={16} strokeWidth={2.5} />
+      </button>
     </div>
   );
 
   const EmailStep2 = () => (
-    <div className="space-y-4">
-      <div className="text-center mb-2">
-        <motion.div initial={{ scale:0 }} animate={{ scale:1 }} transition={{ type:'spring', stiffness:260, damping:16 }}
-          className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-3"
-          style={{ background:'linear-gradient(135deg,#3B82F6,#1D4ED8)', boxShadow:'0 8px 24px rgba(29,78,216,0.5)' }}>
-          <User size={24} color="white" />
-        </motion.div>
-        <p style={{ color:'#1E1B4B', fontSize:'17px', fontWeight:800 }}>设置昵称</p>
-        <p style={{ color:'rgba(99,102,241,0.62)', fontSize:'12.5px', marginTop:3 }}>告诉我们如何称呼您</p>
+    <div className="shisi-form-stack">
+      <StepHead icon={User} title="设置昵称" sub="告诉我们如何称呼你" />
+      <div className="shisi-card flush shisi-field-group">
+        <Field icon={User} placeholder="起个好听的昵称" value={regNick}
+          onChange={v => { setRegNick(v.slice(0,16)); setRegNickErr(''); }}
+          rightSlot={<span style={{ color: 'var(--ink-3)', fontSize: 11, flexShrink: 0 }}>{regNick.length}/16</span>} />
       </div>
-      <GlassInput icon={User} placeholder="起个好听的昵称" value={regNick}
-        onChange={v => { setRegNick(v.slice(0,16)); setRegNickErr(''); }}
-        focused={regFocused==='nick'} onFocus={() => setRegFocused('nick')} onBlur={() => setRegFocused(null)}
-        error={regNickErr}
-        rightSlot={<span style={{ color:'rgba(99,102,241,0.45)', fontSize:'11px', flexShrink:0 }}>{regNick.length}/16</span>} />
-      <motion.button whileTap={{ scale:0.97 }} onClick={handleEmailProfile} disabled={regLoading}
-        className="w-full py-[14px] rounded-2xl flex items-center justify-center gap-2 relative overflow-hidden"
-        style={{ background:'linear-gradient(135deg,#3B82F6,#1D4ED8)', boxShadow:'0 8px 28px rgba(29,78,216,0.45)' }}>
-        <Shimmer delay={0.8} />
-        <AnimatePresence mode="wait">
-          {regLoading ? (
-            <motion.div key="ld" initial={{ opacity:0, scale:0.6 }} animate={{ opacity:1, scale:1 }} exit={{ opacity:0, scale:0.6 }}>
-              <motion.div animate={{ rotate:360 }} transition={{ duration:0.85, repeat:Infinity, ease:'linear' }}
-                style={{ width:20, height:20, borderRadius:'50%', border:'2.5px solid rgba(255,255,255,0.25)', borderTopColor:'white' }} />
-            </motion.div>
-          ) : (
-            <motion.div key="lbl" initial={{ opacity:0 }} animate={{ opacity:1 }} className="flex items-center gap-2">
-              <Sparkles size={16} color="white" />
-              <span style={{ color:'white', fontSize:'15px', fontWeight:800 }}>完成注册</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.button>
+      <FieldError error={regNickErr} />
+      <button type="button" className="shisi-btn primary" onClick={handleEmailProfile} disabled={regLoading}>
+        {regLoading ? <Spinner /> : <>完成注册 <Sparkles size={16} /></>}
+      </button>
     </div>
   );
 
@@ -1064,32 +1092,13 @@ export function Auth() {
     const isDone  = step >= total;
 
     return (
-      <div className="px-5 pb-5">
-        {/* Back header */}
-        {!isDone && (
-          <div className="flex items-center mb-4">
-            <motion.button whileTap={{ scale:0.9 }} onClick={() => {
-              if (step === 0) { setDirection(-1); setRegMode('select'); }
-              else goBack(isPhone ? setPhoneStep : setEmailStep);
-            }}
-              className="flex items-center gap-1.5 rounded-full px-2 py-1"
-              style={{ background:'rgba(238,237,255,0.65)', color:'rgba(99,102,241,0.78)' }}>
-              <ChevronLeft size={15} />
-              <span style={{ fontSize:'12px' }}>返回</span>
-            </motion.button>
-            <div className="flex-1 flex justify-center">
-              <StepDots total={total} current={step} />
-            </div>
-            <div style={{ width:56 }} />
-          </div>
-        )}
-
-        {/* Animated step content */}
-        <div className="relative overflow-hidden" style={{ minHeight: isDone ? 280 : undefined }}>
+      <div className="shisi-reg-flow">
+        {!isDone && <StepDots total={total} current={step} />}
+        <div style={{ position: 'relative', overflow: 'hidden' }}>
           <AnimatePresence custom={direction} mode="wait">
             <motion.div key={`${regMode}-${step}`} custom={direction} variants={SLIDE}
               initial="enter" animate="center" exit="exit"
-              transition={{ duration:0.3, ease:[0.16,1,0.3,1] }}>
+              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}>
               {isDone ? (
                 <SuccessScreen onDone={async () => { localStorage.setItem('hi_brain_authed','1'); await refreshNotes(); navigate('/home'); }} />
               ) : isPhone ? (
@@ -1104,217 +1113,132 @@ export function Auth() {
     );
   };
 
+  const regDone = tab === 'register' && ((regMode === 'phone' && phoneStep === 3) || (regMode === 'email' && emailStep === 3));
+
+  const handleBack = () => {
+    if (tab === 'register') {
+      if (regDone || regMode === 'select') { switchTab('login'); return; }
+      if (regMode === 'phone') {
+        if (phoneStep === 0) { setDirection(-1); setRegMode('select'); return; }
+        goBack(setPhoneStep); return;
+      }
+      if (emailStep === 0) { setDirection(-1); setRegMode('select'); return; }
+      goBack(setEmailStep); return;
+    }
+    navigate('/home');
+  };
+
+  const loginError = method === 'phone'
+    ? (errors.phone || errors.code)
+    : (errors.email || errors.password);
+
   /* ─────────────────────────────────────────────────
      RENDER
   ──────────────────────────────────────────────────*/
   return (
-    <div className="fixed inset-0 overflow-hidden select-none"
-      style={{ background:'linear-gradient(160deg, #FDFDFF 0%, #F8F5FF 40%, #F3F8FF 100%)' }}>
+    <div className="shisi-auth">
       <style>{GLOBAL_CSS}</style>
 
-      {/* ── Particle canvas — same as all other pages ── */}
-      <ParticleBackground />
+      <div className="shisi-auth-scroll">
+        {!regDone && (
+          <div className="shisi-auth-top">
+            <button type="button" className="shisi-icon-btn" onClick={handleBack} aria-label="返回">
+              <ChevronLeft size={18} strokeWidth={2} />
+            </button>
+          </div>
+        )}
 
-      {/* ── Ambient glow blobs ── */}
-      <div className="absolute inset-0 z-[1] pointer-events-none overflow-hidden">
-        <motion.div animate={{ scale:[1,1.18,1], opacity:[0.22,0.38,0.22] }}
-          transition={{ duration:9, repeat:Infinity, ease:'easeInOut' }}
-          className="absolute top-[-8%] right-[-5%] w-[320px] h-[320px] rounded-full"
-          style={{ background:'radial-gradient(circle, rgba(139,92,246,0.18) 0%, transparent 65%)' }} />
-        <motion.div animate={{ scale:[1,1.12,1], opacity:[0.15,0.28,0.15] }}
-          transition={{ duration:11, repeat:Infinity, ease:'easeInOut', delay:3 }}
-          className="absolute bottom-[20%] left-[-8%] w-[280px] h-[280px] rounded-full"
-          style={{ background:'radial-gradient(circle, rgba(59,130,246,0.12) 0%, transparent 65%)' }} />
-        <motion.div animate={{ opacity:[0.18,0.30,0.18] }}
-          transition={{ duration:7, repeat:Infinity, ease:'easeInOut', delay:1 }}
-          className="absolute inset-0"
-          style={{ background:'radial-gradient(ellipse 65% 55% at 50% 50%, rgba(139,92,246,0.06) 0%, transparent 70%)' }} />
-      </div>
+        {!regDone && (tab === 'login' || regMode === 'select') && (
+          <div className="shisi-auth-hero">
+            <div className="shisi-mark">
+              <ShisiLogoMark size={64} gradientId="sGradAuth" />
+            </div>
+            <h1>拾思</h1>
+            <p>{tab === 'register' ? '创建你的账号' : '先记下来，晚点再整理'}</p>
+          </div>
+        )}
 
-      {/* ── Glass card ── */}
-      <div className="absolute inset-0 z-[10] flex items-center justify-center px-5 overflow-y-auto py-8">
-        <motion.div initial={{ opacity:0, y:36, scale:0.94 }} animate={{ opacity:1, y:0, scale:1 }}
-          transition={{ duration:1.6, ease:[0.12,1,0.22,1] }}
-          className="w-full max-w-[360px]"
-          style={{
-            background:'rgba(255,255,255,0.88)',
-            backdropFilter:'blur(20px)', WebkitBackdropFilter:'blur(20px)',
-            borderRadius:30,
-            border:'1px solid rgba(139,92,246,0.12)',
-            boxShadow:'0 24px 64px rgba(99,102,241,0.10), 0 4px 16px rgba(139,92,246,0.08), inset 0 1px 0 rgba(255,255,255,0.95)',
-            overflow:'hidden',
-          }}>
-
-          {/* ── Brand (hide on done steps) ── */}
-          {!(tab === 'register' && ((regMode === 'phone' && phoneStep === 3) || (regMode === 'email' && emailStep === 3))) && (
-            <motion.div initial={{ opacity:0, y:18 }} animate={{ opacity:1, y:0 }}
-              transition={{ duration:1.8, delay:0.5, ease:[0.16,1,0.3,1] }}
-              className="flex flex-col items-center pt-7 pb-4 px-7">
-              <div className="w-14 h-14 rounded-[20px] flex items-center justify-center mb-3 relative"
-                style={{ background:'linear-gradient(135deg,#8B5CF6,#6366F1)', boxShadow:'0 10px 32px rgba(99,102,241,0.38), inset 0 1px 0 rgba(255,255,255,0.35)' }}>
-                <Brain size={27} color="white" strokeWidth={1.8} />
-                <motion.div animate={{ scale:[1,1.6], opacity:[0.5,0] }} transition={{ duration:2, repeat:Infinity, ease:'easeOut' }}
-                  className="absolute inset-0 rounded-[20px]"
-                  style={{ background:'linear-gradient(135deg,rgba(139,92,246,0.5),rgba(99,102,241,0.5))' }} />
-              </div>
-              <p style={{ color:'#1E1B4B', fontSize:'22px', fontWeight:900, letterSpacing:'-0.03em' }}>Hi Brain</p>
-              <p style={{ color:'rgba(99,102,241,0.62)', fontSize:'12px', marginTop:2 }}>
-                {tab === 'register' ? '创建你的账号 🚀' : '探索你的思维宇宙 ✨'}
-              </p>
-            </motion.div>
-          )}
-
-          {/* ── Tab switcher ── */}
-          {!(tab === 'register' && ((regMode === 'phone' && phoneStep === 3) || (regMode === 'email' && emailStep === 3))) && (
-            <motion.div initial={{ opacity:0 }} animate={{ opacity:1 }} transition={{ duration:1.4, delay:1.1 }}
-              className="mx-5 mb-4 p-1 rounded-2xl flex relative" style={{ background:'rgba(230,228,255,0.45)', border:'1px solid rgba(139,92,246,0.10)' }}>
-              <motion.div className="absolute top-1 bottom-1 rounded-xl"
-                animate={{ left: tab === 'login' ? '4px' : 'calc(50%)', right: tab === 'login' ? 'calc(50%)' : '4px' }}
-                transition={{ duration:0.3, ease:[0.16,1,0.3,1] }}
-                style={{ background:'rgba(255,255,255,0.92)', backdropFilter:'blur(8px)', boxShadow:'0 2px 10px rgba(99,102,241,0.12)' }} />
-              {(['login','register'] as const).map(t => (
-                <button key={t} onClick={() => switchTab(t)} className="flex-1 py-2.5 z-10 relative transition-all"
-                  style={{ color: tab===t ? '#1E1B4B' : 'rgba(99,102,241,0.50)', fontSize:'14px', fontWeight: tab===t ? 700 : 400 }}>
-                  {t === 'login' ? '登录' : '注册'}
-                </button>
-              ))}
-            </motion.div>
-          )}
-
-          {/* ── Main content ── */}
+        <div className="shisi-auth-body">
           <AnimatePresence mode="wait">
             {tab === 'login' ? (
-              /* ─── LOGIN FORM ─── */
-              <motion.div key="login-form" initial={{ opacity:0, y:8 }} animate={{ opacity:1, y:0 }}
-                exit={{ opacity:0, y:-8 }} transition={{ duration:0.22 }} className="px-5 pb-5">
+              <motion.div key="login" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}
+                style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
 
-                {/* Method selector */}
-                <div className="flex gap-2 mb-4">
-                  {(['phone','email'] as const).map(m => (
-                    <motion.button key={m} whileTap={{ scale:0.95 }} onClick={() => { setMethod(m); setErrors({}); }}
-                      className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full transition-all"
-                      style={{ background: method===m ? 'rgba(99,102,241,0.10)' : 'rgba(238,237,255,0.55)',
-                        border:`1px solid ${method===m ? 'rgba(99,102,241,0.42)' : 'rgba(168,162,255,0.28)'}`,
-                        color: method===m ? '#6366F1' : 'rgba(99,102,241,0.48)',
-                        fontSize:'12.5px', fontWeight: method===m ? 600 : 400 }}>
-                      {m === 'phone' ? <><Phone size={11} /><span>手机号</span></> : <><User size={11} /><span>账号/邮箱</span></>}
-                    </motion.button>
-                  ))}
-                </div>
-
-                <div ref={formScope}>
-                  <AnimatePresence mode="wait">
-                    <motion.div key={method} initial={{ opacity:0, x: method==='phone' ? -14 : 14, y:4 }}
-                      animate={{ opacity:1, x:0, y:0 }} exit={{ opacity:0, x: method==='phone' ? 14 : -14, y:-4 }}
-                      transition={{ duration:0.24, ease:[0.16,1,0.3,1] }} className="space-y-3">
-
-                      {method === 'phone' && (<>
-                        <GlassInput icon={Phone} placeholder="手机号（11位）"
-                          value={form.phone} onChange={setF('phone')} inputMode="numeric"
-                          focused={focusedField==='phone'} onFocus={() => setFocused('phone')} onBlur={() => setFocused(null)} error={errors.phone} />
-                        <GlassInput icon={ShieldCheck} placeholder="验证码"
-                          value={form.code} onChange={setF('code')} inputMode="numeric"
-                          focused={focusedField==='code'} onFocus={() => setFocused('code')} onBlur={() => setFocused(null)} error={errors.code}
-                          rightSlot={<SmsBtn />} />
-                      </>)}
-
-                      {method === 'email' && (<>
-                        <GlassInput icon={User} placeholder="账号或邮箱地址"
-                          value={form.email} onChange={setF('email')}
-                          focused={focusedField==='email'} onFocus={() => setFocused('email')} onBlur={() => setFocused(null)} error={errors.email} />
-                        <GlassInput icon={Lock} type={showPwd ? 'text' : 'password'} placeholder="密码"
+                <div ref={formScope} className="shisi-card flush shisi-field-group">
+                  <AnimatePresence mode="wait" initial={false}>
+                    {method === 'phone' ? (
+                      <motion.div key="phone" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
+                        <Field icon={Phone} placeholder="手机号（11位）" value={form.phone}
+                          onChange={setF('phone')} inputMode="numeric" />
+                        <Field icon={ShieldCheck} placeholder="验证码" value={form.code}
+                          onChange={setF('code')} inputMode="numeric" rightSlot={<SmsBtn />} />
+                      </motion.div>
+                    ) : (
+                      <motion.div key="email" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
+                        <Field icon={User} placeholder="账号或邮箱地址" value={form.email}
+                          onChange={setF('email')} />
+                        <Field icon={Lock} type={showPwd ? 'text' : 'password'} placeholder="密码"
                           value={form.password} onChange={setF('password')}
-                          focused={focusedField==='pass'} onFocus={() => setFocused('pass')} onBlur={() => setFocused(null)} error={errors.password}
                           rightSlot={<EyeBtn show={showPwd} toggle={() => setShowPwd(v => !v)} />} />
-                      </>)}
-
-                      <div className="flex justify-end -mt-1">
-                        <motion.button whileTap={{ scale:0.92 }} style={{ color:'rgba(99,102,241,0.72)', fontSize:'12px' }}>忘记密码？</motion.button>
-                      </div>
-
-                      {/* Login button */}
-                      <motion.button whileTap={{ scale:0.97 }} onClick={handleSubmit} disabled={loading || success}
-                        className="w-full py-[14px] rounded-2xl flex items-center justify-center gap-2 relative overflow-hidden mt-1"
-                        animate={{ background: success ? ['linear-gradient(135deg,#22C55E,#16A34A)'] : ['linear-gradient(135deg,#8B5CF6 0%,#6366F1 100%)'] }}
-                        style={{ boxShadow: success ? '0 8px 28px rgba(34,197,94,0.45)' : '0 8px 28px rgba(99,102,241,0.38)' }}>
-                        {!success && !loading && <Shimmer delay={1.4} />}
-                        <AnimatePresence mode="wait">
-                          {loading ? (
-                            <motion.div key="load" initial={{ opacity:0, scale:0.6 }} animate={{ opacity:1, scale:1 }} exit={{ opacity:0, scale:0.6 }}>
-                              <motion.div animate={{ rotate:360 }} transition={{ duration:0.85, repeat:Infinity, ease:'linear' }}
-                                style={{ width:20, height:20, borderRadius:'50%', border:'2.5px solid rgba(255,255,255,0.25)', borderTopColor:'white' }} />
-                            </motion.div>
-                          ) : success ? (
-                            <motion.div key="ok" initial={{ opacity:0, scale:0.3 }} animate={{ opacity:1, scale:1 }}
-                              transition={{ type:'spring', stiffness:380, damping:18 }}>
-                              <CheckCircle2 size={22} color="white" strokeWidth={2.5} />
-                            </motion.div>
-                          ) : (
-                            <motion.div key="lbl" initial={{ opacity:0 }} animate={{ opacity:1 }} className="flex items-center gap-2">
-                              <span style={{ color:'white', fontSize:'15px', fontWeight:800, letterSpacing:'-0.01em' }}>登录</span>
-                              <ArrowRight size={16} color="white" strokeWidth={2.5} />
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </motion.button>
-
-                      <p className="text-center" style={{ color:'rgba(99,102,241,0.55)', fontSize:'13px' }}>
-                        还没有账号？{' '}
-                        <motion.button whileTap={{ scale:0.94 }} onClick={() => switchTab('register')}
-                          style={{ color:'#6366F1', fontWeight:700 }}>立即注册</motion.button>
-                      </p>
-                    </motion.div>
+                      </motion.div>
+                    )}
                   </AnimatePresence>
                 </div>
 
-                {/* Divider */}
-                <div className="flex items-center gap-3 my-4">
-                  <div className="flex-1 h-px" style={{ background:'rgba(99,102,241,0.12)' }} />
-                  <span style={{ color:'rgba(99,102,241,0.45)', fontSize:'11.5px', whiteSpace:'nowrap' }}>其他方式</span>
-                  <div className="flex-1 h-px" style={{ background:'rgba(99,102,241,0.12)' }} />
+                {loginError && <FieldError error={loginError} />}
+
+                <div className="shisi-auth-note">
+                  <button type="button" className="shisi-link-btn"
+                    onClick={() => { setMethod(m => (m === 'phone' ? 'email' : 'phone')); setErrors({}); }}>
+                    {method === 'phone' ? '用密码登录' : '用验证码登录'}
+                  </button>
                 </div>
 
-                {/* Social */}
-                <div className="grid grid-cols-2 gap-3">
-                  <motion.button whileTap={{ scale:0.95 }} whileHover={{ scale:1.02 }} onClick={() => openWeChat(false)}
-                    className="py-3 rounded-2xl flex items-center justify-center gap-2 overflow-hidden relative"
-                    style={{ background:'rgba(7,193,96,0.88)', boxShadow:'0 4px 18px rgba(7,193,96,0.32)' }}>
-                    <Shimmer delay={2} /><WeChatSVG size={18} />
-                    <span style={{ color:'white', fontSize:'13.5px', fontWeight:700 }}>微信</span>
-                  </motion.button>
-                  <motion.button whileTap={{ scale:0.95 }} whileHover={{ scale:1.02 }} onClick={() => openAlipay(false)}
-                    className="py-3 rounded-2xl flex items-center justify-center gap-2 overflow-hidden relative"
-                    style={{ background:'rgba(22,119,255,0.9)', boxShadow:'0 4px 18px rgba(22,119,255,0.32)' }}>
-                    <Shimmer delay={2.6} /><AlipaySVG size={18} />
-                    <span style={{ color:'white', fontSize:'13.5px', fontWeight:700 }}>支付宝</span>
-                  </motion.button>
+                <button type="button" className="shisi-btn primary" onClick={handleSubmit} disabled={loading || success}>
+                  {loading ? <Spinner /> : success ? <CheckCircle2 size={22} /> : '登录'}
+                </button>
+
+                <div className="shisi-register-line">
+                  还没有账号？<button type="button" onClick={() => switchTab('register')}>立即注册</button>
                 </div>
 
-                <motion.button whileTap={{ scale:0.97 }} onClick={() => navigate('/home')}
-                  className="w-full mt-3 py-3 rounded-2xl flex items-center justify-center gap-2"
-                  style={{ background:'rgba(238,237,255,0.60)', border:'1px solid rgba(99,102,241,0.12)' }}>
-                  <span style={{ color:'rgba(99,102,241,0.62)', fontSize:'13px', fontWeight:500 }}>游客模式探索</span>
-                  <ArrowRight size={13} style={{ color:'rgba(99,102,241,0.40)' }} />
-                </motion.button>
+                <div className="shisi-divider-or">其他方式</div>
+
+                <div className="shisi-social">
+                  <button type="button" className="shisi-btn brand" onClick={() => openWeChat(false)}>
+                    <WeChatBrand size={21} /> 微信
+                  </button>
+                  <button type="button" className="shisi-btn brand" onClick={() => openAlipay(false)}>
+                    <AlipayBrand size={21} /> 支付宝
+                  </button>
+                </div>
+
+                <button type="button" className="shisi-guest" onClick={() => navigate('/home')}>游客模式探索</button>
               </motion.div>
-
             ) : (
-              /* ─── REGISTER FLOW ─── */
-              <motion.div key="reg-flow" initial={{ opacity:0, y:8 }} animate={{ opacity:1, y:0 }}
-                exit={{ opacity:0, y:-8 }} transition={{ duration:0.22 }}>
+              <motion.div key="register" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}
+                style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {renderRegContent()}
-                {/* Switch to login link (only on select screen) */}
                 {regMode === 'select' && (
-                  <p className="text-center pb-5" style={{ color:'rgba(99,102,241,0.55)', fontSize:'13px' }}>
-                    已有账号？{' '}
-                    <motion.button whileTap={{ scale:0.94 }} onClick={() => switchTab('login')}
-                      style={{ color:'#6366F1', fontWeight:700 }}>立即登录</motion.button>
-                  </p>
+                  <div className="shisi-register-line">
+                    已有账号？<button type="button" onClick={() => switchTab('login')}>立即登录</button>
+                  </div>
                 )}
               </motion.div>
             )}
           </AnimatePresence>
-        </motion.div>
+        </div>
+
+        {!regDone && (
+          <div className="shisi-legal">
+            登录即表示同意 <span className="lk">《用户协议》</span> 与 <span className="lk">《隐私政策》</span><br />
+            内容默认仅保存在本机，登录后自动同步
+          </div>
+        )}
       </div>
 
       {/* ══════════════════════════════════════════════
@@ -1323,85 +1247,70 @@ export function Auth() {
       <AnimatePresence>
         {wechatOpen && (
           <>
-            <motion.div initial={{ opacity:0 }} animate={{ opacity:1 }} exit={{ opacity:0 }} transition={{ duration:0.25 }}
-              className="fixed inset-0 z-[50]" style={{ background:'rgba(0,0,0,0.65)', backdropFilter:'blur(10px)' }}
-              onClick={closeWeChat} />
-            <motion.div
-              initial={{ opacity:0, scale:0.85, y:40 }} animate={{ opacity:1, scale:1, y:0 }}
-              exit={{ opacity:0, scale:0.88, y:24 }}
-              transition={{ type:'spring', stiffness:320, damping:26 }}
-              className="fixed inset-x-8 z-[51] flex flex-col items-center rounded-3xl overflow-hidden"
-              style={{ top:'50%', transform:'translateY(-50%)', background:'rgba(255,255,255,0.98)',
-                boxShadow:'0 28px 70px rgba(0,0,0,0.32),0 0 0 1px rgba(0,0,0,0.04)', padding:'28px 24px 24px' }}
-              onClick={e => e.stopPropagation()}>
-              <motion.button whileTap={{ scale:0.88 }} onClick={closeWeChat}
-                className="absolute top-4 right-4 flex items-center justify-center"
-                style={{ width:28, height:28, borderRadius:14, background:'rgba(0,0,0,0.07)', color:'rgba(0,0,0,0.4)' }}>
-                <X size={14} />
-              </motion.button>
-              <motion.div initial={{ scale:0.7, opacity:0 }} animate={{ scale:1, opacity:1 }}
-                transition={{ delay:0.1, type:'spring', stiffness:300, damping:20 }}
-                className="w-12 h-12 rounded-2xl flex items-center justify-center mb-3"
-                style={{ background:'#07C160', boxShadow:'0 6px 22px rgba(7,193,96,0.38)' }}>
-                <WeChatSVG size={26} />
-              </motion.div>
-              <p style={{ color:'#111', fontSize:'17px', fontWeight:700, marginBottom:4 }}>
-                微信扫码{modalIsReg ? '注册' : '登录'}
-              </p>
-              <p style={{ color:'rgba(0,0,0,0.42)', fontSize:'13px', marginBottom:20, textAlign:'center' }}>
-                打开微信，扫一扫下方二维码
-              </p>
-              <div className="relative" style={{ borderRadius:12, overflow:'hidden' }}>
-                <div style={{ padding:10, background:'white', borderRadius:12, border:'1px solid rgba(0,0,0,0.07)', boxShadow:'0 2px 16px rgba(0,0,0,0.08)' }}>
-                  <MockQR />
+            <motion.div className="shisi-modal-mask" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }} transition={{ duration: 0.22 }} onClick={closeWeChat} />
+            <div className="shisi-modal-wrap">
+              <motion.div className="shisi-modal"
+                initial={{ opacity: 0, scale: 0.88, y: 24 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.9, y: 16 }}
+                transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+                onClick={e => e.stopPropagation()}>
+                <button type="button" className="shisi-modal-close" onClick={closeWeChat} aria-label="关闭">
+                  <X size={14} />
+                </button>
+                <div style={{ width: 48, height: 48, borderRadius: 14, display: 'flex', alignItems: 'center',
+                  justifyContent: 'center', marginBottom: 12, background: 'rgba(7,193,96,0.12)' }}>
+                  <WeChatBrand size={28} />
                 </div>
-                {wxStep === 'qr' && (
-                  <div className="absolute inset-0 overflow-hidden pointer-events-none" style={{ borderRadius:12 }}>
-                    <motion.div animate={{ y:['-4%','104%'] }} transition={{ duration:1.8, repeat:Infinity, ease:'linear' }}
-                      style={{ position:'absolute', left:8, right:8, height:2, background:'linear-gradient(90deg,transparent,rgba(7,193,96,0.8),transparent)', boxShadow:'0 0 8px rgba(7,193,96,0.6)' }} />
-                    {[['top-1 left-1','border-t-2 border-l-2'],['top-1 right-1','border-t-2 border-r-2'],['bottom-1 left-1','border-b-2 border-l-2'],['bottom-1 right-1','border-b-2 border-r-2']].map(([pos,border],i) => (
-                      <div key={i} className={`absolute w-4 h-4 ${pos} ${border}`} style={{ borderColor:'#07C160', borderRadius:1 }} />
-                    ))}
+                <p className="shisi-modal-title">微信扫码{modalIsReg ? '注册' : '登录'}</p>
+                <p className="shisi-modal-sub">打开微信，扫一扫下方二维码</p>
+                <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden' }}>
+                  <div style={{ padding: 10, background: 'white', borderRadius: 12, border: '1px solid rgba(0,0,0,0.07)', boxShadow: '0 2px 16px rgba(0,0,0,0.08)' }}>
+                    <MockQR />
                   </div>
-                )}
-                <AnimatePresence>
-                  {wxStep !== 'qr' && (
-                    <motion.div initial={{ opacity:0 }} animate={{ opacity:1 }} exit={{ opacity:0 }}
-                      className="absolute inset-0 flex flex-col items-center justify-center rounded-xl"
-                      style={{ background:'rgba(255,255,255,0.95)', borderRadius:12 }}>
-                      {wxStep === 'scanned' ? (
-                        <>
-                          <motion.div initial={{ scale:0 }} animate={{ scale:1 }} transition={{ type:'spring', stiffness:360, damping:18 }}
-                            style={{ width:50, height:50, borderRadius:'50%', background:'rgba(7,193,96,0.1)', display:'flex', alignItems:'center', justifyContent:'center', marginBottom:8 }}>
-                            <CheckCircle2 size={30} style={{ color:'#07C160' }} />
-                          </motion.div>
-                          <p style={{ color:'#07C160', fontSize:'14px', fontWeight:700 }}>已扫码</p>
-                          <p style={{ color:'rgba(0,0,0,0.4)', fontSize:'12px', marginTop:3 }}>请在手机上确认{modalIsReg ? '注册' : '登录'}</p>
-                          <div className="flex gap-1 mt-3">
-                            {[0,1,2].map(i => (
-                              <motion.div key={i} style={{ width:5, height:5, borderRadius:'50%', background:'#07C160' }}
-                                animate={{ opacity:[0.3,1,0.3], scale:[0.8,1.2,0.8] }} transition={{ duration:1, delay:i*0.22, repeat:Infinity }} />
-                            ))}
-                          </div>
-                        </>
-                      ) : (
-                        <motion.div initial={{ scale:0 }} animate={{ scale:[0,1.25,1] }} transition={{ duration:0.45, ease:'easeOut' }}>
-                          <CheckCircle2 size={48} style={{ color:'#07C160' }} />
-                        </motion.div>
-                      )}
-                    </motion.div>
+                  {wxStep === 'qr' && (
+                    <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', borderRadius: 12 }}>
+                      <motion.div animate={{ y: ['-4%', '104%'] }} transition={{ duration: 1.8, repeat: Infinity, ease: 'linear' }}
+                        style={{ position: 'absolute', left: 8, right: 8, height: 2, background: 'linear-gradient(90deg,transparent,rgba(7,193,96,0.8),transparent)', boxShadow: '0 0 8px rgba(7,193,96,0.6)' }} />
+                    </div>
                   )}
-                </AnimatePresence>
-              </div>
-              <p className="mt-4" style={{ color:'rgba(0,0,0,0.36)', fontSize:'12px', textAlign:'center' }}>
-                {wxStep === 'qr' ? '二维码有效期 3 分钟' : wxStep === 'scanned' ? '等待手机端确认中…' : `${modalIsReg?'注册':'登录'}成功，跳转中…`}
-              </p>
-              {wxStep === 'qr' && (
-                <motion.button whileTap={{ scale:0.95 }} onClick={closeWeChat}
-                  className="mt-4 px-8 py-2 rounded-full"
-                  style={{ background:'rgba(0,0,0,0.05)', color:'rgba(0,0,0,0.45)', fontSize:'13px' }}>取消</motion.button>
-              )}
-            </motion.div>
+                  <AnimatePresence>
+                    {wxStep !== 'qr' && (
+                      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                        style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
+                          alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.95)', borderRadius: 12 }}>
+                        {wxStep === 'scanned' ? (
+                          <>
+                            <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 360, damping: 18 }}
+                              style={{ width: 50, height: 50, borderRadius: '50%', background: 'rgba(7,193,96,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
+                              <CheckCircle2 size={30} style={{ color: '#07C160' }} />
+                            </motion.div>
+                            <p style={{ color: '#07C160', fontSize: '14px', fontWeight: 700, margin: 0 }}>已扫码</p>
+                            <p style={{ color: 'rgba(0,0,0,0.45)', fontSize: '12px', marginTop: 3 }}>请在手机上确认{modalIsReg ? '注册' : '登录'}</p>
+                            <div style={{ display: 'flex', gap: 4, marginTop: 12 }}>
+                              {[0,1,2].map(i => (
+                                <motion.div key={i} style={{ width: 5, height: 5, borderRadius: '50%', background: '#07C160' }}
+                                  animate={{ opacity: [0.3,1,0.3], scale: [0.8,1.2,0.8] }} transition={{ duration: 1, delay: i*0.22, repeat: Infinity }} />
+                              ))}
+                            </div>
+                          </>
+                        ) : (
+                          <motion.div initial={{ scale: 0 }} animate={{ scale: [0,1.25,1] }} transition={{ duration: 0.45, ease: 'easeOut' }}>
+                            <CheckCircle2 size={48} style={{ color: '#07C160' }} />
+                          </motion.div>
+                        )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+                <p className="shisi-modal-status">
+                  {wxStep === 'qr' ? '二维码有效期 3 分钟' : wxStep === 'scanned' ? '等待手机端确认中…' : `${modalIsReg ? '注册' : '登录'}成功，跳转中…`}
+                </p>
+                {wxStep === 'qr' && (
+                  <button type="button" className="shisi-modal-cancel" onClick={closeWeChat}>取消</button>
+                )}
+              </motion.div>
+            </div>
           </>
         )}
       </AnimatePresence>
@@ -1412,85 +1321,70 @@ export function Auth() {
       <AnimatePresence>
         {alipayOpen && (
           <>
-            <motion.div initial={{ opacity:0 }} animate={{ opacity:1 }} exit={{ opacity:0 }} transition={{ duration:0.25 }}
-              className="fixed inset-0 z-[50]" style={{ background:'rgba(0,0,0,0.65)', backdropFilter:'blur(10px)' }}
-              onClick={closeAlipay} />
-            <motion.div
-              initial={{ opacity:0, scale:0.85, y:40 }} animate={{ opacity:1, scale:1, y:0 }}
-              exit={{ opacity:0, scale:0.88, y:24 }}
-              transition={{ type:'spring', stiffness:320, damping:26 }}
-              className="fixed inset-x-8 z-[51] flex flex-col items-center rounded-3xl overflow-hidden"
-              style={{ top:'50%', transform:'translateY(-50%)', background:'rgba(255,255,255,0.98)',
-                boxShadow:'0 28px 70px rgba(0,0,0,0.32),0 0 0 1px rgba(0,0,0,0.04)', padding:'28px 24px 24px' }}
-              onClick={e => e.stopPropagation()}>
-              <motion.button whileTap={{ scale:0.88 }} onClick={closeAlipay}
-                className="absolute top-4 right-4 flex items-center justify-center"
-                style={{ width:28, height:28, borderRadius:14, background:'rgba(0,0,0,0.07)', color:'rgba(0,0,0,0.4)' }}>
-                <X size={14} />
-              </motion.button>
-              <motion.div initial={{ scale:0.7, opacity:0 }} animate={{ scale:1, opacity:1 }}
-                transition={{ delay:0.1, type:'spring', stiffness:300, damping:20 }}
-                className="w-12 h-12 rounded-2xl flex items-center justify-center mb-3"
-                style={{ background:'linear-gradient(135deg,#1677FF,#0958D9)', boxShadow:'0 6px 22px rgba(22,119,255,0.38)' }}>
-                <AlipaySVG size={26} />
-              </motion.div>
-              <p style={{ color:'#111', fontSize:'17px', fontWeight:700, marginBottom:4 }}>
-                支付宝扫码{modalIsReg ? '注册' : '登录'}
-              </p>
-              <p style={{ color:'rgba(0,0,0,0.42)', fontSize:'13px', marginBottom:20, textAlign:'center' }}>
-                打开支付宝，扫一扫下方二维码
-              </p>
-              <div className="relative" style={{ borderRadius:12, overflow:'hidden' }}>
-                <div style={{ padding:10, background:'white', borderRadius:12, border:'1px solid rgba(0,0,0,0.07)', boxShadow:'0 2px 16px rgba(0,0,0,0.08)' }}>
-                  <MockQRAlipay />
+            <motion.div className="shisi-modal-mask" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }} transition={{ duration: 0.22 }} onClick={closeAlipay} />
+            <div className="shisi-modal-wrap">
+              <motion.div className="shisi-modal"
+                initial={{ opacity: 0, scale: 0.88, y: 24 }} animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.9, y: 16 }}
+                transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+                onClick={e => e.stopPropagation()}>
+                <button type="button" className="shisi-modal-close" onClick={closeAlipay} aria-label="关闭">
+                  <X size={14} />
+                </button>
+                <div style={{ width: 48, height: 48, borderRadius: 14, display: 'flex', alignItems: 'center',
+                  justifyContent: 'center', marginBottom: 12, background: 'rgba(22,119,255,0.12)' }}>
+                  <AlipayBrand size={28} />
                 </div>
-                {apStep === 'idle' && (
-                  <div className="absolute inset-0 overflow-hidden pointer-events-none" style={{ borderRadius:12 }}>
-                    <motion.div animate={{ y:['-4%','104%'] }} transition={{ duration:1.8, repeat:Infinity, ease:'linear' }}
-                      style={{ position:'absolute', left:8, right:8, height:2, background:'linear-gradient(90deg,transparent,rgba(22,119,255,0.85),transparent)', boxShadow:'0 0 10px rgba(22,119,255,0.7)' }} />
-                    {[['top-1 left-1','border-t-2 border-l-2'],['top-1 right-1','border-t-2 border-r-2'],['bottom-1 left-1','border-b-2 border-l-2'],['bottom-1 right-1','border-b-2 border-r-2']].map(([pos,border],i) => (
-                      <div key={i} className={`absolute w-4 h-4 ${pos} ${border}`} style={{ borderColor:'#1677FF', borderRadius:1 }} />
-                    ))}
+                <p className="shisi-modal-title">支付宝扫码{modalIsReg ? '注册' : '登录'}</p>
+                <p className="shisi-modal-sub">打开支付宝，扫一扫下方二维码</p>
+                <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden' }}>
+                  <div style={{ padding: 10, background: 'white', borderRadius: 12, border: '1px solid rgba(0,0,0,0.07)', boxShadow: '0 2px 16px rgba(0,0,0,0.08)' }}>
+                    <MockQRAlipay />
                   </div>
-                )}
-                <AnimatePresence>
-                  {apStep !== 'idle' && (
-                    <motion.div initial={{ opacity:0 }} animate={{ opacity:1 }} exit={{ opacity:0 }}
-                      className="absolute inset-0 flex flex-col items-center justify-center rounded-xl"
-                      style={{ background:'rgba(255,255,255,0.95)', borderRadius:12 }}>
-                      {apStep === 'scanned' ? (
-                        <>
-                          <motion.div initial={{ scale:0 }} animate={{ scale:1 }} transition={{ type:'spring', stiffness:360, damping:18 }}
-                            style={{ width:50, height:50, borderRadius:'50%', background:'rgba(22,119,255,0.1)', display:'flex', alignItems:'center', justifyContent:'center', marginBottom:8 }}>
-                            <CheckCircle2 size={30} style={{ color:'#1677FF' }} />
-                          </motion.div>
-                          <p style={{ color:'#1677FF', fontSize:'14px', fontWeight:700 }}>已扫码</p>
-                          <p style={{ color:'rgba(0,0,0,0.4)', fontSize:'12px', marginTop:3 }}>请在支付宝 App 中确认{modalIsReg ? '注册' : '登录'}</p>
-                          <div className="flex gap-1 mt-3">
-                            {[0,1,2].map(i => (
-                              <motion.div key={i} style={{ width:5, height:5, borderRadius:'50%', background:'#1677FF' }}
-                                animate={{ opacity:[0.3,1,0.3], scale:[0.8,1.2,0.8] }} transition={{ duration:1, delay:i*0.22, repeat:Infinity }} />
-                            ))}
-                          </div>
-                        </>
-                      ) : (
-                        <motion.div initial={{ scale:0 }} animate={{ scale:[0,1.25,1] }} transition={{ duration:0.45, ease:'easeOut' }}>
-                          <CheckCircle2 size={48} style={{ color:'#1677FF' }} />
-                        </motion.div>
-                      )}
-                    </motion.div>
+                  {apStep === 'idle' && (
+                    <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', borderRadius: 12 }}>
+                      <motion.div animate={{ y: ['-4%', '104%'] }} transition={{ duration: 1.8, repeat: Infinity, ease: 'linear' }}
+                        style={{ position: 'absolute', left: 8, right: 8, height: 2, background: 'linear-gradient(90deg,transparent,rgba(22,119,255,0.85),transparent)', boxShadow: '0 0 10px rgba(22,119,255,0.7)' }} />
+                    </div>
                   )}
-                </AnimatePresence>
-              </div>
-              <p className="mt-4" style={{ color:'rgba(0,0,0,0.36)', fontSize:'12px', textAlign:'center' }}>
-                {apStep === 'idle' ? '二维码有效期 5 分钟' : apStep === 'scanned' ? '等待 App 确认中…' : `${modalIsReg?'注册':'登录'}成功，跳转中…`}
-              </p>
-              {apStep === 'idle' && (
-                <motion.button whileTap={{ scale:0.95 }} onClick={closeAlipay}
-                  className="mt-4 px-8 py-2 rounded-full"
-                  style={{ background:'rgba(0,0,0,0.05)', color:'rgba(0,0,0,0.45)', fontSize:'13px' }}>取消</motion.button>
-              )}
-            </motion.div>
+                  <AnimatePresence>
+                    {apStep !== 'idle' && (
+                      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                        style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column',
+                          alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.95)', borderRadius: 12 }}>
+                        {apStep === 'scanned' ? (
+                          <>
+                            <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 360, damping: 18 }}
+                              style={{ width: 50, height: 50, borderRadius: '50%', background: 'rgba(22,119,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
+                              <CheckCircle2 size={30} style={{ color: '#1677FF' }} />
+                            </motion.div>
+                            <p style={{ color: '#1677FF', fontSize: '14px', fontWeight: 700, margin: 0 }}>已扫码</p>
+                            <p style={{ color: 'rgba(0,0,0,0.45)', fontSize: '12px', marginTop: 3 }}>请在支付宝 App 中确认{modalIsReg ? '注册' : '登录'}</p>
+                            <div style={{ display: 'flex', gap: 4, marginTop: 12 }}>
+                              {[0,1,2].map(i => (
+                                <motion.div key={i} style={{ width: 5, height: 5, borderRadius: '50%', background: '#1677FF' }}
+                                  animate={{ opacity: [0.3,1,0.3], scale: [0.8,1.2,0.8] }} transition={{ duration: 1, delay: i*0.22, repeat: Infinity }} />
+                              ))}
+                            </div>
+                          </>
+                        ) : (
+                          <motion.div initial={{ scale: 0 }} animate={{ scale: [0,1.25,1] }} transition={{ duration: 0.45, ease: 'easeOut' }}>
+                            <CheckCircle2 size={48} style={{ color: '#1677FF' }} />
+                          </motion.div>
+                        )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+                <p className="shisi-modal-status">
+                  {apStep === 'idle' ? '二维码有效期 5 分钟' : apStep === 'scanned' ? '等待 App 确认中…' : `${modalIsReg ? '注册' : '登录'}成功，跳转中…`}
+                </p>
+                {apStep === 'idle' && (
+                  <button type="button" className="shisi-modal-cancel" onClick={closeAlipay}>取消</button>
+                )}
+              </motion.div>
+            </div>
           </>
         )}
       </AnimatePresence>

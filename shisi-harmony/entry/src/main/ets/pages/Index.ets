@@ -23,7 +23,7 @@ struct Index {
         .javaScriptProxy({
           object: this.bridge as ShisiSpeechBridge,
           name: 'shisiHarmony',
-          methodList: ['startSpeech', 'stopSpeech', 'getPlatformInfo'],
+          methodList: ['startSpeech', 'stopSpeech', 'getPlatformInfo', 'setSystemBarTheme'],
           controller: this.controller
         })
         .width('100%')
@@ -31,6 +31,7 @@ struct Index {
     }
     .width('100%')
     .height('100%')
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 
   onBackPress(): boolean {

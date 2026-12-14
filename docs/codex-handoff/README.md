@@ -146,8 +146,8 @@ react-router 7.13、Tiptap 3、lucide-react、axios、Capacitor 6.2。
 - 分支 `KnowlegeGraghpy`；本轮 UI 重塑与交接文档已推送，GitHub 最新提交 `3c88624`，重新 clone 即含最新星环首页。
   本机主工作区已迁到非 iCloud 路径 `/Users/ruofanfeng/dev/trae_projects`（旧 iCloud 目录仅作备份），详见 [CURRENT_STATE.md](./CURRENT_STATE.md)。
 - 前端 `npm run build` 于 2026-12-14 通过；首页已在 360×780 移动视口下验证明/暗两套主题。
-- 安卓当前版本 **3.11.0（versionCode 56）**，最近产物 `Note-taking app frontend（V2.0）/android/dist_app/shisi-3.11.0.apk`。
-- 鸿蒙版本号与安卓对齐 3.11.0；离线识别真机出字仍待现场回证。
+- 安卓当前版本 **3.12.0（versionCode 57）**，最近产物 `Note-taking app frontend（V2.0）/android/dist_app/shisi-3.12.0.apk`。
+- 鸿蒙版本号与安卓对齐 3.12.0；新 Logo「雾光 Dot S」与 v6 开屏已落地，离线识别真机出字仍待现场回证。
 - 服务器：阿里云 ECS `120.26.35.225`，项目 `/root/ai-knowledge-base`，PM2 守护，Nginx 反代。
 - 安全遗留（务必先处理）：见 CURRENT_STATE.md「安全警示」。**本包与任何提交中都不得出现密钥值。**
 

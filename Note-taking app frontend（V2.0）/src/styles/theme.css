@@ -89,6 +89,7 @@
   --dt-nav-inactive-color: #A5A5AA;
   --dt-nav-active-bg: rgba(91,91,214,0.10);
   --dt-nav-badge-border: rgba(255,255,255,0.9);
+  --dt-nav-fade: rgba(247,245,239,0.82);
 
   /* ── 拾思新版设计令牌 ── */
   --ink: #1C1C1E;
@@ -153,6 +154,7 @@
   --dt-nav-inactive-color: rgba(243,244,246,0.55);
   --dt-nav-active-bg: rgba(129,140,248,0.18);
   --dt-nav-badge-border: rgba(10,9,20,0.92);
+  --dt-nav-fade: rgba(15,14,26,0.86);
 
   --ink: #E8E6FF;
   --ink-2: #9CA3AF;

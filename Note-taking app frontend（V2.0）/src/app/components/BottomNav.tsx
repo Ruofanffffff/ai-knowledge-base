@@ -160,10 +160,10 @@ export function BottomNav() {
               layoutId="dt-nav-active"
               className="absolute"
               style={{
-                top: 8,
-                bottom: 8,
-                left: 6,
-                right: 6,
+                top: 0,
+                bottom: 0,
+                left: 0,
+                right: 0,
                 background: ACTIVE_BG,
                 borderRadius: 999,
               }}
@@ -204,10 +204,29 @@ export function BottomNav() {
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50" style={{ pointerEvents: 'none' }}>
       <div
+        aria-hidden
         style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 110,
+          zIndex: 0,
+          pointerEvents: 'none',
+          WebkitBackdropFilter: 'blur(20px) saturate(170%)',
+          backdropFilter: 'blur(20px) saturate(170%)',
+          WebkitMaskImage: 'linear-gradient(to top, #000 0%, #000 44%, transparent 100%)',
+          maskImage: 'linear-gradient(to top, #000 0%, #000 44%, transparent 100%)',
+          background: 'linear-gradient(to top, var(--dt-nav-fade) 0%, transparent 100%)',
+        }}
+      />
+      <div
+        style={{
+          position: 'relative',
+          zIndex: 1,
           padding: '0 14px',
-          paddingBottom: 'max(calc(env(safe-area-inset-bottom) + 12px), 22px)',
-          pointerEvents: 'auto',
+          paddingBottom: 'max(env(safe-area-inset-bottom), 10px)',
+          pointerEvents: 'none',
         }}
       >
         <div className="mx-auto" style={{ maxWidth: 560 }}>
@@ -220,6 +239,7 @@ export function BottomNav() {
               boxShadow: 'var(--dt-nav-shadow)',
               backdropFilter: 'blur(26px) saturate(180%)',
               WebkitBackdropFilter: 'blur(26px) saturate(180%)',
+              pointerEvents: 'auto',
             }}
           >
             <div className="flex items-center h-full px-1.5">{items.map(renderItem)}</div>

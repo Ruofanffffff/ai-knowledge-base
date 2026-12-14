@@ -28,6 +28,10 @@ export function RootLayout() {
     const bg = getComputedStyle(document.documentElement).getPropertyValue('--hi-page-bg').trim();
     document.documentElement.style.background = bg || (isDark ? '#0F0E1A' : '#F4F2EC');
     document.body.style.background = bg || (isDark ? '#0F0E1A' : '#F4F2EC');
+
+    try {
+      (window as any).shisiHarmony?.setSystemBarTheme?.(isDark);
+    } catch { }
   }, [isDark]);
 
   return (
