@@ -64,8 +64,9 @@ UI 已获批的设计稿：`docs/ui-demo/2026-12-14-redesign/index.html`（含 `
   `main` 是旧基线，日常开发与部署全部走 `KnowlegeGraghpy`。
 - **提交纪律**：所有变更先在本地 commit + push 到 `origin/KnowlegeGraghpy`；
   服务器只执行 `git pull`，**禁止在服务器改源码或 commit**。
-- **本地 `.git` 已知损坏**：用户机器上的仓库放在 iCloud 同步目录，`.git` 曾被 iCloud 破坏，`git status/log` 可能卡死或状态异常。
-  接手时**一律重新 clone** 到非 iCloud 路径（例如 `~/dev/shisi`），不要依赖用户本机的 `.git`。
+- **本地工作区（2026-12-14 迁移）**：主工作区已从 iCloud 同步目录迁到 `/Users/ruofanfeng/dev/trae_projects`（非 iCloud、纯 ASCII 路径）。
+  本地 `.git` 已重建完整（分支 `KnowlegeGraghpy`、`HEAD=3c88624`、完整历史对象、`git status` 干净），可正常执行 git 操作。
+  旧目录 `~/Documents/trae_projects` 仅保留作备份（其中部分文件是云端占位 dataless），**不要在那里执行 git 或继续开发**。
   历史上有 `/tmp/shisi-push` 部分克隆 + `commit-tree` 的应急推送方式，只在用户明确要求时使用。
 - CI：仓库内有 `.github/workflows/ci.yml` 与 `token-check.yml`（内容以 GitHub 最新为准）。
 
@@ -136,14 +137,14 @@ react-router 7.13、Tiptap 3、lucide-react、axios、Capacitor 6.2。
 - **语音 provider 链**：`VITE_STT_PROVIDER` / URL `sttProvider` / `localStorage.stt_provider`；
   鸿蒙原生桥 `window.shisiHarmony` 优先；UA 含 HarmonyOS 但无桥时强制 `cloud_streaming`（华为机型 native 无输出）。
 - **Vite React 去重**：`vite.config.ts` 的 `dedupe` 不能删，否则 motion/tiptap 出现 Invalid hook call。
-- **iCloud 下的 `.git` 不可靠**：见第 2 节。
+- **不要把仓库放回 iCloud 同步目录**：历史教训（见第 2 节），2026-12-14 已迁到 `~/dev/trae_projects`；iCloud 云端占位文件还会导致 `git`、rename 等操作卡死。
 
 ---
 
 ## 5. 当前状态（2026-12-14）
 
-- 分支 `KnowlegeGraghpy`；本轮 UI 重塑与交接文档已推送，GitHub 最新提交 `8e6d7f5`，重新 clone 即含最新星环首页。
-  用户本机 iCloud 仓库的 git 不可靠（会卡死），详见 [CURRENT_STATE.md](./CURRENT_STATE.md)。
+- 分支 `KnowlegeGraghpy`；本轮 UI 重塑与交接文档已推送，GitHub 最新提交 `3c88624`，重新 clone 即含最新星环首页。
+  本机主工作区已迁到非 iCloud 路径 `/Users/ruofanfeng/dev/trae_projects`（旧 iCloud 目录仅作备份），详见 [CURRENT_STATE.md](./CURRENT_STATE.md)。
 - 前端 `npm run build` 于 2026-12-14 通过；首页已在 360×780 移动视口下验证明/暗两套主题。
 - 安卓当前版本 **3.11.0（versionCode 56）**，最近产物 `Note-taking app frontend（V2.0）/android/dist_app/shisi-3.11.0.apk`。
 - 鸿蒙版本号与安卓对齐 3.11.0；离线识别真机出字仍待现场回证。
@@ -155,7 +156,7 @@ react-router 7.13、Tiptap 3、lucide-react、axios、Capacitor 6.2。
 ## 6. 本地开发最短路径
 
 ```bash
-# 0) 重新 clone（不要用 iCloud 里的旧 .git）
+# 0) 已有主工作区直接用 ~/dev/trae_projects；重新 clone 也不要放在 iCloud 目录
 git clone -b KnowlegeGraghpy https://github.com/Ruofanffffff/ai-knowledge-base.git ~/dev/shisi
 cd ~/dev/shisi
 
@@ -186,7 +187,7 @@ npm run dev                # http://localhost:5173
 - Web：`http://120.26.35.225`
 - API：`http://120.26.35.225:3000/api`（明文 HTTP；鸿蒙工程已允许 cleartext，后续建议上 HTTPS）
 - APK 下载：`http://120.26.35.225/downloads/shisi-x.y.z.apk`（对应服务器 `/root/ai-knowledge-base/downloads`）
-- 数据库：SQLite（Prisma），位于项目数据目录；`.env` 中 `DATABASE_URL` 指定。
+- 数据库：SQLite —— `data/knowledge_graph.db`（Prisma，路径硬编码在 `prisma/schema.prisma`）与 `data/users.db`（`database/initUserDB.js`）；`.env` 的 `DATABASE_URL` 是遗留 PostgreSQL 示例，Prisma schema 不读取。
 
 ---
 

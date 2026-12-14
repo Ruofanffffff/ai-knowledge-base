@@ -4,15 +4,22 @@
 
 > 分工：**Codex 只做前后端代码优化**；鸿蒙构建/签名、APK 打包、推送与部署由主助手执行。
 
-## 1. 代码同步现状（2026-12-14 更新）
+## 1. 代码同步现状（2026-12-14 迁移后更新）
 
-- 本轮 UI 重塑与交接文档**已提交并推送**，GitHub `KnowlegeGraghpy` 最新提交为 `8e6d7f5`：
+- 本轮 UI 重塑与交接文档**已提交并推送**，GitHub `KnowlegeGraghpy` 最新提交为 `3c88624`：
   `607446b`（首页星环、玻璃底栏、设计令牌、安全区）、`0b2e67c`（清理安卓旧启动图/图标记录 + 鸿蒙 ohpm 锁文件）、
-  `8e6d7f5`（Codex 交接文档 + UI 设计稿）。从 GitHub 直接 clone 即包含最新星环首页。
-- 工作区里遗留的未入库文件均为杂项，不要提交：`server 2.js`、`services/shortVideo/shortVideoWorker 2.js`、
-  `docs/shisi-codex-handoff-2026-12-14.zip`。
-- 用户本机 `.git` 受 iCloud 影响，`git status/log` 等命令会卡住（读取云端未下载对象）。
-  接手时**一律重新 clone 到非 iCloud 路径**，不要在本机 iCloud 仓库里执行 git。
+  `8e6d7f5`（Codex 交接文档 + UI 设计稿）、`3c88624`（文档状态同步）。从 GitHub 直接 clone 即包含最新星环首页。
+- **本机主工作区已迁出 iCloud**：`/Users/ruofanfeng/dev/trae_projects`（非 iCloud、纯 ASCII 路径）。
+  本地 `.git` 已重建完整：分支 `KnowlegeGraghpy`、`HEAD=3c88624`、全历史对象齐全、`git status` 干净
+  （仅 `docs/shisi-codex-handoff-2026-12-14.zip` 未跟踪）；仓库本地配置了 `diff.ignoreSubmodules=all`
+  （历史 `mobile/` 是嵌套 git 仓库/子模块，避免 status 递归报错）。
+- 迁移说明：旧 iCloud 目录 `~/Documents/trae_projects` 仅作备份保留。迁移时约 145,243 个云端占位（dataless）文件未复制
+  （约 777MB，主要是旧 `node_modules`、旧版目录、旧 `.git`、`uploads/` 的 1608 个文件等）；仓库跟踪文件缺的 249 个已全部恢复
+  （116 个来自本地对象库，132 个从 GitHub 补齐），`.tools` 的 `jvm.cfg` 已从旧目录取回（JDK 17 可用）。
+  后端根 `node_modules` 已用 `npm ci` 重装；前端 `npm run build` 在非 iCloud 下约 12 秒通过。
+  如需旧 `uploads/` 等云端占位内容，请从旧 iCloud 目录取；确认无用前不要删除旧目录。
+- 不要提交的杂项：`docs/shisi-codex-handoff-2026-12-14.zip`（旧版交接压缩包）；
+  历史杂项 `server 2.js`、`services/shortVideo/shortVideoWorker 2.js` 未迁移过来。
 - 提交前仍须逐项检查 `git diff --cached --name-only`，禁止 `git add -A`。
 
 ## 2. 本轮 UI 重塑（2026-12-14）完成度
@@ -59,6 +66,7 @@
 | 抖音收藏同步 v1 | CLI 解析/去重/worker 复用方案有遗留 | 按需求继续，注意 CLI 只能读本人账号 |
 | 历史目录混杂 | `client/`、`android/`、`mobile/`、`ios/`、`electron/`、`shisi_flutter/`、`Note-taking app frontend (V1.1)` 多为历史或实验 | 未经用户同意不要删除/重构 |
 | `server.js` 体积大 | 单文件 ~5k 行，路由仍有集中挂载 | 渐进拆分，不在优化项目时顺手大改 |
+| `.env` 的 `DATABASE_URL` 是 PostgreSQL 示例 | `prisma/schema.prisma` 硬编码 SQLite（`data/knowledge_graph.db`），用户库为 `data/users.db`（`database/initUserDB.js`） | 不要把 `DATABASE_URL` 当作真实数据库地址去启动 PG；如需清理先与主助手确认 |
 
 ## 5. 建议 Codex 首批任务（按优先级）
 
@@ -69,7 +77,7 @@
 5. **性能优化**：路由级懒加载已有，继续检查首屏动画开销（首页 SVG/动画层在低端机的帧率）。
 
 以下由**主助手**负责，不列入 Codex 任务：
-- 安全清理：`shisi-harmony/.sign` 暂存移除、安卓签名口令外置到 `local.properties`。
+- 安全清理：安卓签名口令外置到 `local.properties`（`shisi-harmony/.sign/` 已确认不在版本库，仅保持忽略规则）。
 - 鸿蒙 Web 资源同步、HAP 构建与签名、真机安装。
 - 安卓 APK 打包与上传、git 推送、服务器部署/回滚。
 - 安卓/鸿蒙真机回归（满屏、安全区、状态栏、语音）。

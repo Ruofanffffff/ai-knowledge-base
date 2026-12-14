@@ -1,6 +1,6 @@
 # AGENTS.md — 拾思仓库工作规则（给 Codex）
 
-> 建议把本文件复制到仓库根目录，Codex 会自动读取。
+> 本文件已复制到仓库根目录 `AGENTS.md`（Codex 会自动读取）；修改时请同步两处。
 > 详细背景见 `docs/codex-handoff/`（README / ENVIRONMENT / DEPLOYMENT / CURRENT_STATE）。
 
 ## 项目速览
@@ -28,7 +28,7 @@
 
 - 不读取、输出、复制任何密钥值：`.env`、`*.keystore`、`shisi-harmony/.sign/`、SSH/PM2/SCP 凭据、第三方 API Key。
 - 不修改 `.env*`、`*.keystore`、`shisi-harmony/`；不把 secret 写入代码、文档、注释、日志。
-- `shisi-harmony/.sign/sign-config.json5` 不得进入版本库（当前本机索引里被暂存，推送前须 `git rm --cached`，由主助手处理）。
+- `shisi-harmony/.sign/` 已被 `shisi-harmony/.gitignore` 忽略，已核实不在版本库及历史中（2026-12-14），永远不要提交，也不要改忽略规则。
 - 不执行破坏性 git（`reset --hard`、`clean -f`、强推）；不打包、不推送、不部署。
 
 ## 构建与自检（完成前必须做）

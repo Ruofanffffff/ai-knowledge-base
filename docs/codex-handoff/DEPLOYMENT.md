@@ -85,7 +85,7 @@ npx cap sync android
 
 # 3) 编译 release（JDK 17 必须显式指定；项目自带 .tools/jdk-17.0.18+8）
 cd android
-export JAVA_HOME="/Users/<user>/Documents/trae_projects/.tools/jdk-17.0.18+8/Contents/Home"
+export JAVA_HOME="/Users/<user>/dev/trae_projects/.tools/jdk-17.0.18+8/Contents/Home"
 ./gradlew assembleRelease
 # 产物：app/build/outputs/apk/release/shisi-x.y.z.apk（outputFileName 规则在 build.gradle）
 
@@ -156,7 +156,7 @@ hdc install -r entry/build/default/outputs/default/entry-default-signed.hap
   禁止在服务器上 `git reset --hard` 丢用户改动；服务器不应有本地修改。
 - **前端回滚**：`client/dist` 覆盖前可先 `mv client/dist client/dist.bak-$(date +%m%d)`，出问题秒回。
 - **APK 回滚**：下载目录保留历史包；把上一个稳定包重新 scp 上传并公告即可（Android 不支持降级安装，需先卸载）。
-- **数据库**：上线前涉及 Prisma migration 时先备份 SQLite 文件（`cp *.db *.db.bak`）。
+- **数据库**：上线前涉及 Prisma migration 时先备份 SQLite 文件：`data/knowledge_graph.db`（Prisma）与 `data/users.db`（用户库）。实际路径由 `prisma/schema.prisma` 与 `database/initUserDB.js` 固定，`.env` 的 `DATABASE_URL` 不决定它们（该变量是遗留的 PostgreSQL 示例）。
 
 ---
 

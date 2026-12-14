@@ -6,6 +6,9 @@
 > 分工：鸿蒙构建环境（DevEco Studio、SDK、签名、`.sign/`）由主助手维护，Codex 无需安装或使用；
 > Codex 本地只需要 Node.js + npm + 安卓可选 JDK，用于前后端开发与 `npm run build` 验证。
 
+> **当前本机主工作区（2026-12-14 迁移）**：`/Users/ruofanfeng/dev/trae_projects`（非 iCloud、纯 ASCII 路径）。
+> 旧 iCloud 目录 `~/Documents/trae_projects` 仅作备份保留，不要在那里开发或执行 git。
+
 ## 1. 本地开发环境
 
 | 项 | 要求 |
@@ -15,7 +18,7 @@
 | npm | 随 Node |
 | Android 构建 JDK | 项目自带 `.tools/jdk-17.0.18+8`（mac 包，`Contents/Home`），构建时 `export JAVA_HOME` 指向它 |
 | 鸿蒙构建 | DevEco Studio（Intel 版）内置 node / SDK / hvigor / hdc，见 `shisi-harmony/README.md` |
-| 数据库 | SQLite（Prisma），无需独立数据库服务 |
+| 数据库 | SQLite 本地文件，无需独立数据库服务：`data/knowledge_graph.db`（Prisma，路径硬编码在 `prisma/schema.prisma`）、`data/users.db`（`database/initUserDB.js`）；`.env` 的 `DATABASE_URL`（postgresql 示例）为遗留配置，Prisma schema 不读取 |
 
 ### 常用命令
 
@@ -46,7 +49,7 @@ npm run build:harmony       # dist-harmony/（鸿蒙单文件产物）
 按用途分组，需要时向用户索取具体值：
 
 - **鉴权 / JWT**：`AUTHEN_APP_ID`、`AUTHEN_APP_SECRET`、`AUTHEN_GATEWAY_URL`、`AUTHEN_JWT_SECRET`
-- **数据库**：`DATABASE_URL`
+- **数据库**：`DATABASE_URL`（遗留 PostgreSQL 示例；实际 SQLite 文件为 `data/knowledge_graph.db` 与 `data/users.db`，Prisma schema 不读取该变量）
 - **LLM 供应商**：`DEEPSEEK_API_KEY`、`QWEN_API_KEY`、`VOLCENGINE_API_KEY`；
   `TEXT_LLM_PROVIDER/MODEL/TIMEOUT`、`MULTIMODAL_LLM_*`、`IMAGE_GEN_LLM_*`、`VIDEO_LLM_*`、
   `LLM_TIMEOUT`、`LLM_TEMPERATURE`、`LLM_MAX_CONCURRENT`、`LLM_MAX_RETRIES`、`LLM_BATCH_SIZE`
@@ -63,7 +66,7 @@ npm run build:harmony       # dist-harmony/（鸿蒙单文件产物）
   `CRITICAL_FIELD_WEIGHT_THRESHOLD`、`COVERAGE_THRESHOLD_WARNING/ERROR`、`USE_PIPELINE`、`VECTOR_*` 如出现
 
 > `.env`、`.env.local`、`.env.*.local` 已在 `.gitignore`；`*.keystore` 亦忽略。
-> **但注意**：`android/app/build.gradle` 中目前有硬编码的签名口令，`shisi-harmony/.sign/sign-config.json5` 在本机索引中是暂存状态——见 CURRENT_STATE.md 安全警示。
+> **但注意**：`android/app/build.gradle` 中目前有硬编码的签名口令；`shisi-harmony/.sign/` 已被 `shisi-harmony/.gitignore` 忽略，已核实不在版本库及历史中（2026-12-14）——见 CURRENT_STATE.md 安全警示。
 
 ## 2. 线上服务器（阿里云 ECS）
 
@@ -80,7 +83,7 @@ npm run build:harmony       # dist-harmony/（鸿蒙单文件产物）
 | APK 下载目录 | `/root/ai-knowledge-base/downloads` → `http://120.26.35.225/downloads/` |
 | 用户上传目录 | `/root/ai-knowledge-base/uploads` → `/uploads` |
 | 环境文件 | `/root/ai-knowledge-base/.env`（实际值只在此处/用户本机） |
-| 数据库 | SQLite（Prisma），文件位置由 `DATABASE_URL` 决定 |
+| 数据库 | SQLite 文件：`data/knowledge_graph.db`（Prisma）与 `data/users.db`（用户库），路径由 `prisma/schema.prisma` 与 `database/initUserDB.js` 固定，不由 `DATABASE_URL` 决定 |
 | 访问地址 | Web `http://120.26.35.225`；API `http://120.26.35.225:3000/api` |
 
 ### 网络拓扑
