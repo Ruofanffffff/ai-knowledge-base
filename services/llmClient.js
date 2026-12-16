@@ -11,6 +11,22 @@ class LLMClient {
     this.model = DEFAULT_MODEL;
   }
 
+  supportsToolCalls() {
+    return Boolean(this.apiKey && this.apiKey.trim());
+  }
+
+  // DashScope native function calling. Do not stringify tool definitions into a prompt.
+  async callTools({messages, tools, signal, timeout}) {
+    const data = await this._callApi('', {
+      toolTurn: {messages, tools, signal}, temperature: 0.1, maxTokens: 1000, timeout
+    });
+    const choice = data?.output?.choices?.[0];
+    if (!choice?.message || ['length', 'content_filter'].includes(choice.finish_reason)) {
+      throw new Error('Incomplete tool response');
+    }
+    return choice.message;
+  }
+
   async _callApi(prompt, options = {}) {
     const {
       temperature = 0.7,
@@ -38,7 +54,17 @@ class LLMClient {
       },
     };
 
+    const turn = options.toolTurn;
+    if (turn) {
+      body.input.messages = turn.messages;
+      Object.assign(body.parameters, {
+        tools: turn.tools, result_format: 'message', parallel_tool_calls: false
+      });
+    }
     const controller = new AbortController();
+    const cancel = () => controller.abort();
+    turn?.signal?.addEventListener('abort', cancel, {once:true});
+    if (turn?.signal?.aborted) cancel();
     const timer = setTimeout(() => controller.abort(), timeout);
 
     try {
@@ -53,6 +79,7 @@ class LLMClient {
       });
 
       if (!response.ok) {
+        if (turn) throw new Error('Tool provider unavailable');
         const errorText = await response.text();
         console.error('Qwen API error:', response.status, errorText);
         throw new Error(`Qwen API error: ${response.status} - ${errorText}`);
@@ -61,6 +88,7 @@ class LLMClient {
       const data = await response.json();
       return data;
     } catch (err) {
+      if (turn) throw new Error('Tool provider unavailable');
       if (err.name === 'AbortError') {
         console.error('Qwen API request timed out');
         throw new Error('Qwen API request timed out');
@@ -69,6 +97,7 @@ class LLMClient {
       throw err;
     } finally {
       clearTimeout(timer);
+      turn?.signal?.removeEventListener('abort', cancel);
     }
   }
 

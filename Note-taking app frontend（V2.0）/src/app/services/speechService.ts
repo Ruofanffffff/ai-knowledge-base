@@ -23,6 +23,8 @@ export type SpeechListenCallbacks = {
 
 export type SpeechListenOptions = {
   language?: string;
+  /** 自动处理语音时只接收识别器定稿。手动听写仍可保留临时文本供核对。 */
+  requireFinal?: boolean;
   /**
    * 兜底超时：避免 Android 端在“无语音输入/超时”等错误场景下不回调导致 UI 一直处于聆听状态。
    * 单位：ms
@@ -60,6 +62,7 @@ type WebSpeechRecognition = {
   onstart: (() => void) | null;
   start: () => void;
   stop: () => void;
+  abort?: () => void;
 };
 
 type SpeechRecognitionErrorEvent = Event & { error?: string; message?: string };
@@ -130,8 +133,7 @@ export class SpeechService {
     if (Capacitor.isNativePlatform()) return 'native';
 
     // 4. Web 平台检测
-    const webCtor = typeof window !== 'undefined' &&
-      (window.SpeechRecognition || (window as any).webkitSpeechRecognition);
+    const webCtor = getWebSpeechCtor();
     if (webCtor) return 'web';
 
     return 'none';
@@ -294,7 +296,7 @@ export class SpeechService {
         } catch {}
         await waitDrain(1800);
         flushPendingResults();
-        if (lastPartial && (!lastFinal || lastFinal !== lastPartial)) {
+        if (!options.requireFinal && lastPartial && (!lastFinal || lastFinal !== lastPartial)) {
           callbacks.onFinal?.(lastPartial);
           lastFinal = lastPartial;
           lastPartial = '';
@@ -512,7 +514,7 @@ export class SpeechService {
       };
 
       const emitFinalIfNeeded = (source: string) => {
-        if (!lastText) return;
+        if (options.requireFinal || !lastText) return;
         if (lastFinal === lastText) return;
         lastFinal = lastText;
         log('final', source, lastFinal);
@@ -751,18 +753,21 @@ export class SpeechService {
       recognition.maxAlternatives = 3;
 
       let stopped = false;
-      let lastFinal = '';
+      let ended = false;
+      let release: (() => void) | undefined;
 
       recognition.onstart = () => callbacks.onListeningChange?.(true);
       recognition.onend = () => {
+        ended = true;
         callbacks.onListeningChange?.(false);
-        if (lastFinal.trim()) callbacks.onFinal?.(lastFinal.trim());
+        release?.();
       };
       recognition.onerror = (ev: SpeechRecognitionErrorEvent) => {
         callbacks.onListeningChange?.(false);
         callbacks.onError?.(mapWebSpeechError((ev as any)?.error));
       };
       recognition.onresult = (ev: WebSpeechRecognitionEvent) => {
+        if (ended) return;
         let interim = '';
         let final = '';
         for (let i = ev.resultIndex; i < ev.results.length; i += 1) {
@@ -773,11 +778,8 @@ export class SpeechService {
         }
         const interimText = interim.trim();
         const finalText = final.trim();
+        if (finalText) callbacks.onFinal?.(finalText);
         if (interimText) callbacks.onPartial?.(interimText);
-        if (finalText) {
-          lastFinal = finalText;
-          callbacks.onFinal?.(finalText);
-        }
       };
 
       try {
@@ -789,12 +791,20 @@ export class SpeechService {
       }
 
       const stop = async () => {
-        if (stopped) return;
+        if (stopped || ended) return;
         stopped = true;
+        const done = new Promise<void>((resolve) => { release = resolve; });
         try {
           recognition.stop();
         } catch {}
-        callbacks.onListeningChange?.(false);
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        await Promise.race([done, new Promise<void>((resolve) => { timer = setTimeout(resolve, 1200); })]);
+        clearTimeout(timer);
+        if (!ended) {
+          try { recognition.abort?.(); } catch {}
+          callbacks.onError?.('语音识别未正常结束');
+          callbacks.onListeningChange?.(false);
+        }
       };
 
       return { stop, started: true };
@@ -853,7 +863,7 @@ export class SpeechService {
 
     const finish = (errorMessage?: string) => {
       if (cleanedUp) return;
-      emitFinalIfNeeded();
+      if (!options.requireFinal) emitFinalIfNeeded();
       if (errorMessage) callbacks.onError?.(errorMessage);
       cleanup();
     };
@@ -910,8 +920,8 @@ export class SpeechService {
       // 避免调用方在 final 到达前读取到空文本。
       const waitDone = new Promise<void>((resolve) => { stopResolve = resolve; });
       callbacks.onListeningChange?.(false);
-      try { bridge.stopSpeech(); } catch {}
-      stopTimer = setTimeout(() => finish(), 1500);
+      stopTimer = setTimeout(() => finish(options.requireFinal ? '未收到语音结束信号' : undefined), 1500);
+      try { bridge.stopSpeech(); } catch { finish('停止语音识别失败'); }
       await waitDone;
     };
 
@@ -920,7 +930,7 @@ export class SpeechService {
       callbacks.onListeningChange?.(true);
       hardTimeout = setTimeout(() => {
         try { bridge.stopSpeech(); } catch {}
-        finish(lastText ? undefined : '语音识别超时');
+        finish(lastText && !options.requireFinal ? undefined : '语音识别超时');
       }, maxDurationMs);
       return { stop, started: true };
     } catch (e) {

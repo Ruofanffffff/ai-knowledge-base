@@ -729,6 +729,10 @@ app.use('/api/hibrain', hibrainRoutes);
 // 思想画像（用户可编辑的思想记忆层）
 const thoughtMemoryRoutes = require('./routes/thoughtMemoryRoutes');
 app.use('/api/thought-memory', thoughtMemoryRoutes);
+app.use('/api/companion', require('./routes/companionRoutes')(kgPrisma));
+app.use('/api/voice-agent', require('./routes/voiceAgentRoutes')({
+  db: kgPrisma, userDb, wikiEnabled, llm: require('./services/llmClient')
+}));
 
 // 轻仪式（今日一问 / 思想来信 / 晚间收尾）
 const ritualRoutes = require('./routes/ritualRoutes');

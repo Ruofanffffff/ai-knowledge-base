@@ -18,6 +18,8 @@ const Messages = lazy(() => import("./pages/Messages").then(m => ({ default: m.M
 const ConversationDetail = lazy(() => import("./pages/ConversationDetail").then(m => ({ default: m.ConversationDetail })));
 const Inbox = lazy(() => import("./pages/Inbox").then(m => ({ default: m.Inbox })));
 const DailyReview = lazy(() => import("./pages/DailyReview").then(m => ({ default: m.DailyReview })));
+const Portrait = lazy(() => import("./pages/Portrait").then(m => ({ default: m.Portrait })));
+const Letters = lazy(() => import("./pages/Portrait").then(m => ({ default: m.Letters })));
 const ThoughtMemory = lazy(() => import("./pages/ThoughtMemory").then(m => ({ default: m.ThoughtMemory })));
 const MyHomepage = lazy(() => import("./pages/MyHomepage").then(m => ({ default: m.MyHomepage })));
 const ToastDemo = lazy(() => import("./pages/ToastDemo").then(m => ({ default: m.ToastDemo })));
@@ -38,6 +40,8 @@ const routeConfig = [
       { path: "inbox", Component: Inbox },
       { path: "review/today", Component: DailyReview },
       { path: "memory", Component: ThoughtMemory },
+      { path: "portrait", Component: Portrait },
+      { path: "letters", Component: Letters },
       { path: "siku", Component: NoteList },
       { path: "siku/create", Component: NoteCreate },
       { path: "siku/:id", Component: NoteCreate },

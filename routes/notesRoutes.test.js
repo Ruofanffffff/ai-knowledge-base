@@ -11,6 +11,8 @@ const noteDAL = require('../services/notes/noteDAL');
 
 // Mock the noteDAL module
 jest.mock('../services/notes/noteDAL');
+jest.mock('../services/wiki/wikiDAL', () => ({createSource: jest.fn(async () => ({}))}));
+jest.mock('../services/fragmentCollector', () => ({collect: jest.fn(async () => ({}))}));
 
 // Mock auth middleware
 jest.mock('../services/authService', () => ({
@@ -29,9 +31,24 @@ app.use('/api/notes', notesRoutes);
 describe('Notes API Routes', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    // PUT looks up the current version first. Avoid leaking a previous test's rejected promise.
+    noteDAL.getNoteById.mockReset().mockResolvedValue(null);
   });
 
   describe('POST /api/notes', () => {
+    it('replays a capture within its owner only and rejects changed content', async () => {
+      const body = {captureId:'mock-recording-0001', content:'今天我喜欢拍照', status:'inbox'};
+      const duplicate = Object.assign(new Error('duplicate'), {code:'P2002'});
+      noteDAL.createNote.mockRejectedValueOnce(duplicate).mockRejectedValueOnce(duplicate);
+      noteDAL.getNoteById.mockResolvedValue({id:'first',content:body.content});
+      const response = await request(app).post('/api/notes').send(body).expect(200);
+      expect(response.body.data.id).toBe('first');
+      expect(noteDAL.getNoteById).toHaveBeenCalledWith(expect.stringMatching(/^voice-[a-f0-9]{64}$/),'test-user-id');
+      await request(app).post('/api/notes').send({...body,content:'改动'}).expect(409);
+      await request(app).post('/api/notes').send({...body,captureId:'invalid'}).expect(400);
+      expect(noteDAL.createNote).toHaveBeenCalledTimes(2);
+    });
+
     it('should create a new note with content', async () => {
       const mockNote = {
         id: 'note-1',
@@ -211,7 +228,7 @@ describe('Notes API Routes', () => {
         .expect(400);
 
       expect(response.body.success).toBe(false);
-      expect(response.body.error).toBe('At least one field (content or tags) must be provided');
+      expect(response.body.error).toBe('At least one field (content, tags, or status) must be provided');
       expect(noteDAL.updateNote).not.toHaveBeenCalled();
     });
 

@@ -8,6 +8,8 @@ export type Note = {
   type: "text" | "image" | "mixed";
   status?: "inbox" | "archived";
   createdAt: number;
+  updatedAt?: string;
+  captureId?: string;
   tags?: string[];
   imageUrl?: string;
   structuredData?: any;
@@ -93,6 +95,9 @@ export function NoteProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const syncingLocalRef = useRef(false);
+  const fetchSequence = useRef(0);
+  const loadedOwner = useRef<string | null>(null);
+  const owner = () => localStorage.getItem('access_token') ? localStorage.getItem('user_info') || 'signed-in' : null;
 
   const LOCAL_NOTES_KEY = 'shisi_local_notes_v1';
 
@@ -119,6 +124,7 @@ export function NoteProvider({ children }: { children: ReactNode }) {
           tags: normalizeTags(n?.tags),
           imageUrl: typeof n?.imageUrl === 'string' ? n.imageUrl : undefined,
           structuredData: n?.structuredData,
+          captureId: n?.captureId,
           localOnly: true,
           pendingSync: true,
         }))
@@ -135,6 +141,7 @@ export function NoteProvider({ children }: { children: ReactNode }) {
         .filter((n) => n.localOnly)
         .map((n) => ({
           id: n.id,
+          captureId: n.captureId,
           title: n.title,
           content: n.content,
           type: n.type,
@@ -146,7 +153,7 @@ export function NoteProvider({ children }: { children: ReactNode }) {
         }));
       localStorage.setItem(LOCAL_NOTES_KEY, JSON.stringify(toSave));
     } catch (e) {
-      console.error('[NoteContext] 保存本地笔记失败:', e);
+      throw new Error('本机存储空间不足或不可用');
     }
   };
 
@@ -155,10 +162,16 @@ export function NoteProvider({ children }: { children: ReactNode }) {
   const genLocalId = () => `local-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
   const fetchNotes = async () => {
-    // Prevent fetching if no token is present (e.g. on login screen)
+    const sequence = ++fetchSequence.current;
+    const currentOwner = owner();
+    if (loadedOwner.current !== currentOwner) {
+      setNotes([]);
+      loadedOwner.current = currentOwner;
+    }
     const token = localStorage.getItem('access_token');
     if (!token) {
       const local = loadLocalNotes();
+      setError(null);
       setNotes(local.sort((a, b) => b.createdAt - a.createdAt));
       setLoading(false);
       return;
@@ -170,6 +183,7 @@ export function NoteProvider({ children }: { children: ReactNode }) {
       // Backend returns { success: true, data: { notes: [], total: ... } }
       const response = await api.get('/notes', { params: { limit: 200, page: 1 } });
       
+      if (sequence !== fetchSequence.current || currentOwner !== owner()) return;
       if (response.data.success && response.data.data.notes) {
         const local = loadLocalNotes();
         const fetchedNotes = response.data.data.notes.map((n: any) => ({
@@ -183,6 +197,7 @@ export function NoteProvider({ children }: { children: ReactNode }) {
             ? (n.attachments.some((a: any) => a.type === 'image' || a.type === 'IMAGE') ? 'image' : 'mixed') 
             : 'text',
           createdAt: new Date(n.createdAt).getTime(),
+          updatedAt: n.updatedAt,
           // Map first image attachment to imageUrl if exists
           imageUrl: n.attachments?.find((a: any) => a.type === 'image' || a.type === 'IMAGE')?.url,
           structuredData: n.structuredData,
@@ -201,36 +216,38 @@ export function NoteProvider({ children }: { children: ReactNode }) {
             let failCount = 0;
             try {
               for (const ln of local) {
+                if (currentOwner !== owner()) return;
                 try {
                   await api.post('/notes', {
                     content: ln.content,
+                    captureId: ln.captureId,
                     tags: normalizeTags(ln.tags),
                     status: ln.status || 'inbox',
                   });
                 } catch (e) {
                   failCount++;
-                  console.warn('[NoteContext] 同步笔记失败:', ln.content?.slice(0, 50), e);
+                  console.warn('[NoteContext] 同步笔记失败');
                 }
               }
               if (failCount > 0) {
                 console.warn(`[NoteContext] ${failCount} 条笔记同步失败，将在下次登录时重试`);
-              } else {
-                saveLocalNotes([]);
+              } else if (currentOwner === owner()) {
+                const synced = new Set(local.map(n => n.id));
+                saveLocalNotes(loadLocalNotes().filter(n => !synced.has(n.id)));
+                await fetchNotes();
               }
+            } catch {
+              console.warn('[NoteContext] 同步后刷新笔记列表失败');
             } finally {
               syncingLocalRef.current = false;
-              fetchNotes().catch((e) => {
-                console.warn('[NoteContext] 同步后刷新笔记列表失败:', e);
-              });
             }
           })();
         }
       }
     } catch (err) {
-      console.error('Failed to fetch notes:', err);
-      setError('Failed to load notes');
+      if (sequence === fetchSequence.current) setError('Failed to load notes');
     } finally {
-      setLoading(false);
+      if (sequence === fetchSequence.current) setLoading(false);
     }
   };
 
@@ -249,6 +266,7 @@ export function NoteProvider({ children }: { children: ReactNode }) {
       if (!token) {
         const localNote: Note = {
           id: genLocalId(),
+          captureId: note.captureId,
           title: deriveDisplayTitle(note.title, normalizedContent),
           content: normalizedContent,
           tags: normalizeTags(note.tags),
@@ -260,15 +278,22 @@ export function NoteProvider({ children }: { children: ReactNode }) {
           localOnly: true,
           pendingSync: true,
         };
-        setNotes((prev) => [localNote, ...prev].sort((a, b) => b.createdAt - a.createdAt));
         const local = loadLocalNotes();
-        saveLocalNotes([localNote, ...local].sort((a, b) => b.createdAt - a.createdAt));
+        const previous = note.captureId && local.find(n => n.captureId === note.captureId);
+        if (previous) {
+          if (previous.content !== normalizedContent) throw new Error('记录已变化，请查看待整理');
+          return previous;
+        }
+        const next = [localNote, ...local].sort((a, b) => b.createdAt - a.createdAt);
+        saveLocalNotes(next);
+        setNotes(next);
         return localNote;
       }
 
       // Optimistic update could be implemented here, but for now let's wait for server
       const response = await api.post('/notes', {
         content: normalizedContent,
+        captureId: note.captureId,
         tags: normalizeTags(note.tags),
         status: note.status
       });
@@ -279,7 +304,7 @@ export function NoteProvider({ children }: { children: ReactNode }) {
         return response.data.data;
       }
     } catch (err) {
-      console.error('Failed to add note:', err);
+      console.error('Failed to add note');
       const message =
         (err as any)?.response?.data?.error ||
         (err as Error)?.message ||
@@ -331,7 +356,7 @@ export function NoteProvider({ children }: { children: ReactNode }) {
         saveLocalNotes(local);
         return;
       }
-      await api.put(`/notes/${id}`, {
+      const result = await api.put(`/notes/${id}`, {
         content: updates.content,
         tags: updates.tags !== undefined ? normalizeTags(updates.tags) : undefined,
         status: updates.status
@@ -344,6 +369,7 @@ export function NoteProvider({ children }: { children: ReactNode }) {
             ? {
                 ...note,
                 ...updates,
+                updatedAt: result.data?.data?.updatedAt,
                 content: updates.content !== undefined ? normalizeContent(updates.content) : note.content,
                 tags: updates.tags !== undefined ? normalizeTags(updates.tags) : note.tags,
               }

@@ -74,6 +74,7 @@ describe('Note DAL', () => {
       expect(result.title).toEqual(expect.any(String));
       expect(prisma.note.create).toHaveBeenCalledWith({
         data: {
+          status: 'archived',
           userId: 'user-1',
           content: 'Test note #work #important',
           tags: JSON.stringify(['work', 'important'])
@@ -107,6 +108,7 @@ describe('Note DAL', () => {
       expect(result.title).toEqual(expect.any(String));
       expect(prisma.note.create).toHaveBeenCalledWith({
         data: {
+          status: 'archived',
           userId: 'user-1',
           content: 'Test note',
           tags: JSON.stringify(['custom', 'tags'])

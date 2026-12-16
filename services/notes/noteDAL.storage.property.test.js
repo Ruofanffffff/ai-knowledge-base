@@ -21,6 +21,7 @@ const {
 // Mock Prisma Client
 jest.mock('@prisma/client', () => {
   const mockPrisma = {
+    user: { findUnique: jest.fn(), upsert: jest.fn() },
     note: {
       create: jest.fn(),
       findUnique: jest.fn(),

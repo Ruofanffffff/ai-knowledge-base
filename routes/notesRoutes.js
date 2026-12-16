@@ -7,6 +7,7 @@
 
 const express = require('express');
 const router = express.Router();
+const { createHash } = require('node:crypto');
 const { authMiddleware, requirePermission } = require('../services/authService');
 const noteDAL = require('../services/notes/noteDAL');
 const attachmentDAL = require('../services/notes/attachmentDAL');
@@ -62,13 +63,22 @@ router.post('/', authMiddleware, requirePermission('document:write'), async (req
       });
     }
 
-    // Create note
-    const note = await noteDAL.createNote({
-      user,
-      content,
-      tags,
-      status
-    });
+    // Retrying the same speech capture must not duplicate notes or downstream hooks.
+    const capture = req.body.captureId;
+    if (capture !== undefined && (typeof capture !== 'string' || !/^[a-zA-Z0-9-]{16,80}$/.test(capture))) {
+      return res.status(400).json({success:false, error:'Invalid capture id'});
+    }
+    const captureNoteId = capture && 'voice-' + createHash('sha256')
+      .update(JSON.stringify([String(userId), capture])).digest('hex');
+    let note;
+    try {
+      note = await noteDAL.createNote({user, content, tags, status, captureNoteId});
+    } catch (error) {
+      if (!captureNoteId || error.code !== 'P2002') throw error;
+      const existing = await noteDAL.getNoteById(captureNoteId, String(userId));
+      if (existing?.content !== content) return res.status(409).json({success:false, error:'记录已变化，请先查看待整理'});
+      return res.json({success:true, data:existing});
+    }
 
     res.status(201).json({
       success: true,

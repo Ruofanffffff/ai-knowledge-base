@@ -340,10 +340,10 @@ export function Profile() {
         <SettingSection title="思想陪伴">
           <SettingRow
             icon={<Sparkles size={18} style={{ color: '#8B5CF6' }} />}
-            label="思想画像"
-            desc="AI 对你的理解，可核对、可修改、可删除"
+            label="个人档案"
+            desc="查看偏好、原始依据与拾思来信"
             value="查看"
-            onClick={() => navigate('/memory')}
+            onClick={() => navigate('/portrait')}
           />
           <div style={{ height: '1px', background: 'var(--hi-divider)', margin: '0 -4px' }} />
           <SettingRow

@@ -153,6 +153,7 @@ async function createNote(input = {}) {
   try {
     note = await prisma.note.create({
       data: {
+        ...(input.captureNoteId ? {id: input.captureNoteId} : {}),
         userId,
         content,
         tags: JSON.stringify(finalTags),
@@ -182,6 +183,7 @@ async function createNote(input = {}) {
 
     note = await prisma.note.create({
       data: {
+        ...(input.captureNoteId ? {id: input.captureNoteId} : {}),
         userId,
         content,
         tags: JSON.stringify(finalTags),

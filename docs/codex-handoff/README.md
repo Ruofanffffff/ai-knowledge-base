@@ -8,6 +8,7 @@
 | 文件 | 内容 |
 | --- | --- |
 | `README.md`（本文） | 产品背景、仓库、代码地图、历史、现状、上手清单 |
+| [VOICE-HARMONY-UAT.md](./VOICE-HARMONY-UAT.md) | 2026-12-15 语音球 V2.4–V2.8 变更、鸿蒙打包前检查、真机用例和反馈模板 |
 | [ENVIRONMENT.md](./ENVIRONMENT.md) | 本地开发环境、线上服务器、环境变量目录（仅变量名） |
 | [DEPLOYMENT.md](./DEPLOYMENT.md) | Web / 安卓 APK / 鸿蒙 HAP / 服务器发布的完整 runbook |
 | [CURRENT_STATE.md](./CURRENT_STATE.md) | 未提交变更、已知问题、安全警示、建议首批任务 |

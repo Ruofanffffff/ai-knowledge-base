@@ -156,3 +156,24 @@ describe('LLMClient', () => {
     });
   });
 });
+
+describe('native function calling', () => {
+  it('preserves tool messages and requests native message results', async () => {
+    const message = { role: 'assistant', content: '完成' };
+    const messages = [{ role: 'tool', tool_call_id: 't1', content: '[]' }];
+    const tools = [{ type: 'function', function: { name: 'note_search' } }];
+    mockFetch({ output: { choices: [{ message, finish_reason: 'stop' }] } });
+    expect(await LLMClient.callTools({ messages, tools })).toEqual(message);
+    const payload = JSON.parse(global.fetch.mock.calls[0][1].body);
+    expect(payload.input.messages).toEqual(messages);
+    expect(payload.parameters).toMatchObject({ tools, result_format: 'message', parallel_tool_calls: false });
+  });
+
+  it('does not surface a provider response body or partial action', async () => {
+    mockFetch({ output: { choices: [{ message: {}, finish_reason: 'length' }] } });
+    await expect(LLMClient.callTools({ messages: [], tools: [] })).rejects.toThrow('Incomplete tool response');
+    mockFetch({ detail: 'private-error' }, false, 500);
+    await expect(LLMClient.callTools({ messages: [], tools: [] })).rejects.toThrow('Tool provider unavailable');
+    await expect(LLMClient.callTools({ messages: [], tools: [] })).rejects.not.toThrow('private-error');
+  });
+});
