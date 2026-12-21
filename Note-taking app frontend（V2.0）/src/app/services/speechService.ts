@@ -1,3 +1,4 @@
+import { getHarmonySpeechBridge, startHarmonyListening } from './harmonySpeech';
 import { Capacitor } from '@capacitor/core';
 import { SpeechRecognition as CapacitorSpeechRecognition } from '@capacitor-community/speech-recognition';
 import { AudioRecord, type AudioChunkEvent } from './audioRecordService';
@@ -25,31 +26,13 @@ export type SpeechListenOptions = {
   language?: string;
   /** 自动处理语音时只接收识别器定稿。手动听写仍可保留临时文本供核对。 */
   requireFinal?: boolean;
+  signal?: AbortSignal;
   /**
    * 兜底超时：避免 Android 端在“无语音输入/超时”等错误场景下不回调导致 UI 一直处于聆听状态。
    * 单位：ms
    */
   maxDurationMs?: number;
 };
-
-type HarmonySpeechBridge = {
-  startSpeech: (language: string) => void;
-  stopSpeech: () => void;
-  getPlatformInfo?: () => string;
-};
-
-type HarmonySpeechPayload = {
-  kind?: 'start' | 'partial' | 'final' | 'error' | 'end';
-  text?: string;
-  message?: string;
-};
-
-function getHarmonySpeechBridge(): HarmonySpeechBridge | null {
-  if (typeof window === 'undefined') return null;
-  const bridge = (window as any).shisiHarmony;
-  if (!bridge || typeof bridge.startSpeech !== 'function' || typeof bridge.stopSpeech !== 'function') return null;
-  return bridge as HarmonySpeechBridge;
-}
 
 type WebSpeechRecognition = {
   continuous: boolean;
@@ -186,7 +169,7 @@ export class SpeechService {
     const provider = SpeechService.getProvider();
     callbacks.onProvider?.(provider);
     if (provider === 'harmony') {
-      return SpeechService.startHarmonyListening(options, callbacks);
+      return startHarmonyListening(options, callbacks);
     }
     if (provider === 'cloud_streaming') {
       const DEBUG = Boolean((import.meta as any)?.env?.DEV);
@@ -813,129 +796,5 @@ export class SpeechService {
     callbacks.onError?.('当前环境不支持语音识别');
     callbacks.onListeningChange?.(false);
     return { stop: async () => {}, started: false };
-  }
-
-  /**
-   * 鸿蒙 Core Speech Kit 桥：原生侧负责麦克风权限与离线识别，
-   * 这里只转发 partial/final/error 事件，保持与安卓端相同的话筒交互。
-   */
-  private static async startHarmonyListening(
-    options: SpeechListenOptions,
-    callbacks: SpeechListenCallbacks
-  ): Promise<{ stop: () => Promise<void>; started: boolean }> {
-    const bridge = getHarmonySpeechBridge();
-    if (!bridge) {
-      callbacks.onError?.('鸿蒙语音桥不可用');
-      callbacks.onListeningChange?.(false);
-      return { stop: async () => {}, started: false };
-    }
-
-    const maxDurationMs = Math.max(3000, options.maxDurationMs ?? 15000);
-    let cleanedUp = false;
-    let lastText = '';
-    let lastFinal = '';
-    let hardTimeout: any = null;
-    let stopTimer: any = null;
-    let stopResolve: (() => void) | null = null;
-    let onSpeechEvent: ((kind: string, payloadJson?: string) => void) | null = null;
-
-    const cleanup = () => {
-      if (cleanedUp) return;
-      cleanedUp = true;
-      try { clearTimeout(hardTimeout); } catch {}
-      try { clearTimeout(stopTimer); } catch {}
-      try {
-        if ((window as any).__shisiSpeechEvent === onSpeechEvent) {
-          (window as any).__shisiSpeechEvent = undefined;
-        }
-      } catch {}
-      try { stopResolve?.(); } catch {}
-      stopResolve = null;
-      callbacks.onListeningChange?.(false);
-    };
-
-    const emitFinalIfNeeded = () => {
-      const text = lastText.trim();
-      if (!text || lastFinal === text) return;
-      lastFinal = text;
-      callbacks.onFinal?.(text);
-    };
-
-    const finish = (errorMessage?: string) => {
-      if (cleanedUp) return;
-      if (!options.requireFinal) emitFinalIfNeeded();
-      if (errorMessage) callbacks.onError?.(errorMessage);
-      cleanup();
-    };
-
-    const dispatch = (payload: HarmonySpeechPayload) => {
-      if (cleanedUp) return;
-      const kind = payload.kind || 'partial';
-      const text = String(payload.text || '').trim();
-
-      if (kind === 'start') {
-        callbacks.onListeningChange?.(true);
-        return;
-      }
-      if (kind === 'partial') {
-        if (!text) return;
-        lastText = text;
-        callbacks.onPartial?.(text);
-        return;
-      }
-      if (kind === 'final') {
-        if (text) {
-          lastText = text;
-          lastFinal = text;
-          callbacks.onFinal?.(text);
-        }
-        return;
-      }
-      if (kind === 'end') {
-        finish();
-        return;
-      }
-      if (kind === 'error') {
-        finish(String(payload.message || payload.text || '语音识别失败'));
-      }
-    };
-
-    onSpeechEvent = (kind: string, payloadJson?: string) => {
-      let payload: HarmonySpeechPayload = { kind: kind as HarmonySpeechPayload['kind'] };
-      if (payloadJson) {
-        try {
-          const parsed = JSON.parse(payloadJson);
-          if (parsed && typeof parsed === 'object') payload = { ...payload, ...parsed };
-        } catch {
-          payload.text = String(payloadJson);
-        }
-      }
-      dispatch(payload);
-    };
-    (window as any).__shisiSpeechEvent = onSpeechEvent;
-
-    const stop = async () => {
-      if (cleanedUp) return;
-      // 原生 finish() 会先回传 final，再触发 onComplete('end')；等收到 end 或超时再收尾，
-      // 避免调用方在 final 到达前读取到空文本。
-      const waitDone = new Promise<void>((resolve) => { stopResolve = resolve; });
-      callbacks.onListeningChange?.(false);
-      stopTimer = setTimeout(() => finish(options.requireFinal ? '未收到语音结束信号' : undefined), 1500);
-      try { bridge.stopSpeech(); } catch { finish('停止语音识别失败'); }
-      await waitDone;
-    };
-
-    try {
-      bridge.startSpeech(options.language || 'zh-CN');
-      callbacks.onListeningChange?.(true);
-      hardTimeout = setTimeout(() => {
-        try { bridge.stopSpeech(); } catch {}
-        finish(lastText && !options.requireFinal ? undefined : '语音识别超时');
-      }, maxDurationMs);
-      return { stop, started: true };
-    } catch (e) {
-      finish(String((e as any)?.message || e || '语音识别启动失败'));
-      return { stop: async () => {}, started: false };
-    }
   }
 }

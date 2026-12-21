@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router';
 import { Mic, Square, Volume2 } from 'lucide-react';
 import { CompanionSheet } from './CompanionSheet';
 import { useNotes } from './context/NoteContext';
 import { agentAvailable, askAgent, emptyConsent, type AgentResult } from '../services/voiceAgent';
+import { hasSpeechSessions } from '../services/harmonySpeech';
 import { SpeechService } from '../services/speechService';
 import type { Companion } from '../services/useCompanion';
 import { answer, route, type Response } from '../../../../shared/companion.mjs';
 
 import { bookmarkTarget, captureId, type Preview } from '../services/voiceActions';
-import { localVoice, supportsConversation } from '../services/voiceAudio';
+import { localVoice, subscribeVoices, supportsConversation } from '../services/voiceAudio';
 import { VoiceConversation } from './VoiceConversation';
 type Result =
   | { kind: 'message'; label: string; text: string }
@@ -23,17 +24,38 @@ const momentChoices = ['有点累', '想安静', '精力不错', '想探索'];
 type VoiceProps = { model: Companion; close: () => void };
 
 export function VoiceTurn(props: VoiceProps) {
-  const [manual, setManual] = useState(false);
-  const [supported] = useState(supportsConversation);
-  if (!manual && supported) return <VoiceConversation {...props} manual={() => setManual(true)} />;
-  return <ManualVoiceTurn {...props} autoListen={!manual} />;
+  const supported = useSyncExternalStore(subscribeVoices, supportsConversation);
+  // Late voices may enable a button, but must never replace an open draft or start a mic.
+  const [mode, setMode] = useState<'talk' | 'dictate' | 'text'>(supported ? 'talk' : 'dictate');
+  useEffect(() => {
+    if (!supported && mode === 'talk') setMode('text');
+  }, [supported, mode]);
+  if (mode === 'talk' && supported) return <VoiceConversation {...props} manual={() => setMode('text')} />;
+  return (
+    <ManualVoiceTurn
+      {...props}
+      autoListen={mode === 'dictate'}
+      talk={supported ? () => setMode('talk') : undefined}
+    />
+  );
 }
 
-function ManualVoiceTurn({ model: m, close, autoListen }: VoiceProps & { autoListen: boolean }) {
+function ManualVoiceTurn({
+  model: m,
+  close,
+  autoListen,
+  talk,
+}: VoiceProps & {
+  autoListen: boolean;
+  talk?: () => void;
+}) {
   const navigate = useNavigate();
   const { addNote } = useNotes();
   const [text, setText] = useState('');
-  const [listening, setListening] = useState(false);
+  const [phase, setPhase] = useState<'idle' | 'starting' | 'listening' | 'stopping'>('idle');
+  const active = phase !== 'idle';
+  const legacy = SpeechService.getProvider() === 'harmony' && !hasSpeechSessions();
+  const recording = useRef<AbortController>();
   const [notice, setNotice] = useState('');
   const [result, setResult] = useState<Result>();
   const [editing, edit] = useState<string>();
@@ -69,36 +91,53 @@ function ManualVoiceTurn({ model: m, close, autoListen }: VoiceProps & { autoLis
     speaking.current = false;
   }
   function stopListening() {
-    void stop.current?.().catch(() => setNotice('请检查麦克风状态。'));
+    session.current++;
+    recording.current?.abort();
+    recording.current = undefined;
+    void stop.current?.().catch(() => {});
     stop.current = undefined;
-    setListening(false);
+    setPhase('idle');
+  }
+  async function finishListening() {
+    if (phase === 'starting' || !stop.current) return stopListening();
+    const id = session.current;
+    setPhase('stopping');
+    try {
+      await stop.current();
+    } catch {
+      if (session.current === id) setNotice('请检查麦克风状态。');
+    } finally {
+      if (session.current === id) stopListening();
+    }
   }
   async function listen() {
     authorize(emptyConsent);
     cancelSpeech();
     stopListening();
-    const id = ++session.current;
+    const id = session.current;
+    const controller = new AbortController();
+    recording.current = controller;
     setText('');
     setNotice('');
-    setListening(true);
+    setPhase('starting');
     const report = (s: string) => {
       if (id === session.current) setText(s);
     };
-    const failed = () => {
+    const harmony = SpeechService.getProvider() === 'harmony';
+    const failed = (message?: string) => {
       if (id !== session.current) return;
-      session.current++;
-      setListening(false);
-      setNotice('未能完成语音识别，可以直接输入。');
+      stopListening();
+      setNotice(harmony && message ? message + '也可以直接输入。' : '未能完成语音识别，可以直接输入。');
     };
     try {
       const handle = await SpeechService.startListening(
-        { language: 'zh-CN', maxDurationMs: 60000 },
+        { language: 'zh-CN', maxDurationMs: 60000, signal: controller.signal },
         {
           onPartial: report,
           onFinal: report,
           onError: failed,
           onListeningChange: (on) => {
-            if (id === session.current) setListening(on);
+            if (id === session.current) setPhase((p) => (p === 'stopping' ? p : on ? 'listening' : 'idle'));
           },
         }
       );
@@ -110,11 +149,25 @@ function ManualVoiceTurn({ model: m, close, autoListen }: VoiceProps & { autoLis
     }
   }
   useEffect(() => {
-    if (autoListen) void listen();
-    return () => {
-      session.current++;
-      void stop.current?.().catch(() => {});
+    let mounted = true;
+    if (autoListen)
+      queueMicrotask(() => {
+        if (mounted && !document.hidden) void listen();
+      });
+    const suspend = () => {
+      stopListening();
       cancelSpeech();
+    };
+    const hidden = () => {
+      if (document.hidden) suspend();
+    };
+    document.addEventListener('visibilitychange', hidden);
+    window.addEventListener('pagehide', suspend);
+    return () => {
+      mounted = false;
+      document.removeEventListener('visibilitychange', hidden);
+      window.removeEventListener('pagehide', suspend);
+      suspend();
     };
   }, []);
   useEffect(() => {
@@ -163,8 +216,7 @@ function ManualVoiceTurn({ model: m, close, autoListen }: VoiceProps & { autoLis
   }
   async function submit() {
     const input = text.trim();
-    if (!input || lock.current || listening || result) return;
-    session.current++;
+    if (!input || lock.current || active || result) return;
     stopListening();
     setNotice('');
     const action = route(input);
@@ -278,7 +330,11 @@ function ManualVoiceTurn({ model: m, close, autoListen }: VoiceProps & { autoLis
   const canFollow =
     result?.kind === 'agent' && (result.reply.kind === 'answer' || result.reply.kind === 'clarify');
   const label = !result
-    ? listening
+    ? phase === 'starting'
+      ? '正在准备麦克风'
+      : phase === 'stopping'
+      ? '正在结束录音'
+      : phase === 'listening'
       ? '正在听'
       : following
       ? '接着问'
@@ -331,7 +387,15 @@ function ManualVoiceTurn({ model: m, close, autoListen }: VoiceProps & { autoLis
               <small>不带上次回答和资料。追问只查询，不保存。</small>
             </section>
           ) : (
-            <p>{listening ? '说完后停止录音，核对文字再提交。' : '检查文字再提交。提问不会保存为笔记。'}</p>
+            <p>
+              {phase === 'starting'
+                ? legacy
+                  ? '允许麦克风权限后请直接说话，或在下方输入。'
+                  : '正在等待麦克风就绪，也可以直接输入。'
+                : active
+                ? '说完后停止录音，核对文字再提交。'
+                : '检查文字再提交。提问不会保存为笔记。'}
+            </p>
           )}
           <textarea
             aria-label="本次转写"
@@ -341,7 +405,6 @@ function ManualVoiceTurn({ model: m, close, autoListen }: VoiceProps & { autoLis
             value={text}
             disabled={pending}
             onChange={(e) => {
-              session.current++;
               stopListening();
               setText(e.target.value);
               setNotice('');
@@ -393,22 +456,27 @@ function ManualVoiceTurn({ model: m, close, autoListen }: VoiceProps & { autoLis
               这一次不参考档案和近况
             </label>
           )}
+          {talk && !active && !pending && !text && !following && (
+            <button className="sc-link" onClick={talk}>
+              开始连续对话
+            </button>
+          )}
           <div className="sc-actions">
             <button
-              disabled={pending}
+              disabled={pending || phase === 'stopping'}
               onClick={
-                listening
-                  ? stopListening
+                active
+                  ? finishListening
                   : () => {
                       capture.current = '';
                       void listen();
                     }
               }
             >
-              {listening ? (
+              {active ? (
                 <>
                   <Square size={15} />
-                  停止录音
+                  {phase === 'starting' ? '取消启动' : '停止录音'}
                 </>
               ) : (
                 <>
@@ -419,7 +487,7 @@ function ManualVoiceTurn({ model: m, close, autoListen }: VoiceProps & { autoLis
             </button>
             <button
               className="sc-primary"
-              disabled={pending || listening || !text.trim() || (following && !usingAgent)}
+              disabled={pending || active || !text.trim() || (following && !usingAgent)}
               onClick={submit}
             >
               {pending

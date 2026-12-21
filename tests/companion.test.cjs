@@ -190,6 +190,7 @@ test('Express and Prisma isolate identities, deduplicate captures, validate owne
   stub('../services/notes/attachmentDAL', {});
   const express = require('express');
   const app = express();
+  app.use(require('../middleware/apiCors'));
   app.use(express.json());
   app.use('/notes', require('../routes/notesRoutes'));
   app.use('/companion', require('../routes/companionRoutes')(db));
@@ -206,6 +207,8 @@ test('Express and Prisma isolate identities, deduplicate captures, validate owne
       .set('X-Fixture', id)
       .send({ content, status: 'inbox', captureId: 'same-test-capture-01' });
   await client.get('/companion').expect(401);
+  await client.patch('/companion').send({ rev: 0, type: 'chat', value: true }).expect(401);
+  await write('one', { rev: '0', type: 'chat', value: true }).expect(400);
   await write('denied', { rev: 0, type: 'chat', value: true }).expect(403);
   const content = '今天我出门拍照了。';
   const first = (await create('one', content).expect(201)).body.data;
@@ -236,14 +239,46 @@ test('Express and Prisma isolate identities, deduplicate captures, validate owne
   };
   await write('two', { ...star, userId: 'one' }).expect(409);
   await write('one', { rev: 0, type: 'setUserId', value: 'two' }).expect(400);
-  await write('one', star).expect(200);
+  const duplicate = await db.note.create({ data: { userId: 'one', content, tags: '[]' } });
   await write('one', star).expect(409);
+  await db.note.delete({ where: { id: duplicate.id } });
+  const original = await db.note.findUnique({ where: { id: first.id } });
+  const starred = await write('one', star).expect(200);
+  assert.deepEqual(starred.body.p.stars, [first.id]);
+  await write('one', star).expect(409);
+  const undo = await write('one', { ...star, rev: 1, value: false }).expect(200);
+  assert.deepEqual(undo.body.p.stars, []);
+  await write('one', { ...star, rev: 2 }).expect(200);
+  await write('one', { type: 'exclude', value: '摄影', rev: 3 }).expect(200);
+  assert.deepEqual((await read('one')).body.p.excluded, ['摄影']);
+  await write('one', { type: 'restore', value: '摄影', rev: 4 }).expect(200);
+  assert.deepEqual((await read('one')).body.p.excluded, []);
+  await write('one', { type: 'letters', value: true, rev: 5 }).expect(200);
+  assert.equal((await read('one')).body.p.letters, true);
+  assert.deepEqual(await db.note.findUnique({ where: { id: first.id } }), original);
   await db.note.update({ where: { id: first.id }, data: { content: '我修改了这条记录' } });
-  await write('one', { ...star, rev: 1, value: false }).expect(409);
+  await write('one', { ...star, rev: 6, value: false }).expect(409);
   assert.deepEqual((await read('one')).body.view.interests, []);
   await db.note.deleteMany({ where: { userId: 'one', id: { in: [first.id, old.id] } } });
   const deleted = (await read('one')).body;
   assert.deepEqual(deleted.view.traces, []);
   assert.deepEqual(deleted.p.stars, []);
   assert.equal((await read('two')).body.p.rev, 0);
+});
+
+test('companion PATCH preflight allows JSON and authorization without changing the origin policy', async () => {
+  const app = require('express')();
+  app.use(require('../middleware/apiCors'));
+  const origin = 'https://app.example.test';
+  const res = await require('supertest')(app)
+    .options('/api/companion')
+    .set('Origin', origin)
+    .set('Access-Control-Request-Method', 'PATCH')
+    .set('Access-Control-Request-Headers', 'authorization,content-type')
+    .expect(204)
+    .expect('Access-Control-Allow-Origin', origin)
+    .expect('Access-Control-Allow-Credentials', 'true');
+  const headers = res.headers['access-control-allow-headers'].toLowerCase().split(/,\s*/);
+  assert.ok(headers.includes('authorization') && headers.includes('content-type'));
+  assert.ok(res.headers['access-control-allow-methods'].split(/,\s*/).includes('PATCH'));
 });

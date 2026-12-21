@@ -19,6 +19,7 @@ const GLOBAL_CSS = `
   .shisi-auth button { font-family: inherit; }
   .shisi-auth-scroll {
     flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column;
+    width: 100%; max-width: 460px; margin-inline: auto;
     padding-bottom: calc(env(safe-area-inset-bottom) + 20px);
   }
   .shisi-auth-scroll > * { flex-shrink: 0; }
@@ -83,10 +84,64 @@ const GLOBAL_CSS = `
     flex-shrink: 0; border: 0; background: transparent; padding: 4px;
     display: flex; color: var(--ink-3);
   }
-  .shisi-auth-note { font-size: 12px; color: var(--ink-3); text-align: right; margin-top: -4px; padding-right: 3px; }
-  .shisi-link-btn {
-    border: 0; background: transparent; padding: 0; font-size: inherit;
-    color: var(--ink-2); font-weight: 500;
+  .shisi-auth[data-page="login"] {
+    background: radial-gradient(ellipse 250px 170px at 50% 14%, var(--accent-soft), transparent),
+                var(--hi-page-bg);
+  }
+  .shisi-auth button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .shisi-auth[data-page="login"] .shisi-auth-hero {
+    position: relative; padding-top: clamp(10px, 4vh - 18px, 32px);
+  }
+  .shisi-orbit {
+    position: relative; width: 100%; pointer-events: none;
+  }
+  .shisi-orbit > svg {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: min(268px, 88%); color: var(--accent); overflow: visible;
+  }
+  .shisi-orbit .shisi-mark { width: 72px; height: 72px; }
+  .shisi-auth[data-page="login"] h1 {
+    letter-spacing: .12em; text-indent: .12em; font-size: 29px; margin-top: 14px;
+  }
+  .shisi-auth[data-page="login"] .shisi-auth-hero p { letter-spacing: .06em; font-size: 14px; }
+  .shisi-auth[data-page="login"] .shisi-auth-body { padding: clamp(20px, 4vh, 42px) 24px 0; }
+  .shisi-method {
+    display: flex; padding: 4px; border-radius: 16px; background: var(--hair);
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+  .shisi-method button {
+    flex: 1; height: 40px; border: 0; border-radius: 12px; color: var(--ink-2);
+    background: transparent; font-size: 14px; font-weight: 500;
+  }
+  .shisi-method button[aria-pressed="true"] {
+    color: var(--accent); background: var(--surface); font-weight: 600;
+    box-shadow: 0 2px 6px var(--hair);
+  }
+  .shisi-login { display: flex; flex-direction: column; gap: 16px; }
+  .shisi-login .shisi-field-group { box-shadow: 0 4px 14px -6px var(--hair); }
+  .shisi-login .shisi-field-group:focus-within {
+    border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .shisi-login .shisi-field { min-height: 56px; }
+  .shisi-login .shisi-field:focus-within > svg { color: var(--accent); }
+  .shisi-login .shisi-field input { font-size: 16px; }
+  .shisi-login .shisi-field input::placeholder { font-size: 15px; color: var(--ink-2); }
+  .shisi-login .shisi-field-action { min-height: 44px; }
+  .shisi-login .shisi-eyebtn { padding: 12px; margin-right: -10px; }
+  .shisi-login .shisi-btn.primary { margin-top: 4px; height: 52px; letter-spacing: .12em; }
+  .shisi-login .shisi-register-line, .shisi-login .shisi-divider-or { color: var(--ink-2); }
+  .shisi-login .shisi-register-line button { padding: 8px 4px; margin-block: -6px; }
+  .shisi-login .shisi-divider-or { margin-top: clamp(2px, 9vh - 60px, 36px); }
+  .shisi-login .shisi-btn.brand { box-shadow: none; }
+  .shisi-login .shisi-guest { min-height: 42px; margin-top: -6px; }
+  .shisi-auth[data-page="login"] .shisi-legal { color: var(--ink-2); line-height: 1.8; }
+  .shisi-auth[data-page="login"] .lk { color: var(--ink); }
+  @media (max-height: 800px) {
+    .shisi-auth[data-page="login"] .shisi-auth-body { padding-top: 18px; }
+    .shisi-login { gap: 12px; }
+    .shisi-orbit .shisi-mark { width: 64px; height: 64px; }
+    .shisi-login .shisi-divider-or { margin-top: 0; }
+    .shisi-auth[data-page="login"] .shisi-legal { padding-top: 8px; }
   }
   .shisi-btn {
     appearance: none; border: 0; font: inherit; display: flex; align-items: center;
@@ -354,9 +409,10 @@ function AlipayBrand({ size = 21 }: { size?: number }) {
 interface FieldProps {
   icon: React.ElementType; type?: string; placeholder: string;
   value: string; onChange: (v: string) => void; rightSlot?: React.ReactNode;
+  autoComplete?: string;
   inputMode?: React.InputHTMLAttributes<HTMLInputElement>['inputMode'];
 }
-function Field({ icon: Icon, type, placeholder, value, onChange, rightSlot, inputMode }: FieldProps) {
+function Field({ icon: Icon, type, placeholder, value, onChange, rightSlot, inputMode, autoComplete }: FieldProps) {
   return (
     <div className="shisi-field">
       <Icon size={18} strokeWidth={1.7} />
@@ -364,6 +420,8 @@ function Field({ icon: Icon, type, placeholder, value, onChange, rightSlot, inpu
         type={type ?? 'text'}
         inputMode={inputMode}
         placeholder={placeholder}
+        aria-label={placeholder}
+        autoComplete={autoComplete}
         value={value}
         onChange={e => onChange(e.target.value)}
       />
@@ -374,7 +432,7 @@ function Field({ icon: Icon, type, placeholder, value, onChange, rightSlot, inpu
 
 function FieldError({ error }: { error?: string }) {
   if (!error) return null;
-  return <p className="shisi-field-err">{error}</p>;
+  return <p role="alert" className="shisi-field-err">{error}</p>;
 }
 
 function EyeBtn({ show, toggle }: { show: boolean; toggle: () => void }) {
@@ -1136,7 +1194,7 @@ export function Auth() {
      RENDER
   ──────────────────────────────────────────────────*/
   return (
-    <div className="shisi-auth">
+    <div className="shisi-auth" data-page={tab}>
       <style>{GLOBAL_CSS}</style>
 
       <div className="shisi-auth-scroll">
@@ -1150,8 +1208,21 @@ export function Auth() {
 
         {!regDone && (tab === 'login' || regMode === 'select') && (
           <div className="shisi-auth-hero">
-            <div className="shisi-mark">
-              <ShisiLogoMark size={64} gradientId="sGradAuth" />
+            <div className={tab === 'login' ? 'shisi-orbit' : undefined}>
+              {tab === 'login' && (
+                <svg viewBox="0 0 268 96" fill="none" aria-hidden="true">
+                  <g transform="rotate(-10 134 48)">
+                    <ellipse cx="134" cy="48" rx="114" ry="30" stroke="currentColor" opacity=".19" />
+                    <circle cx="39" cy="31.5" r="3" fill="currentColor" opacity=".58" />
+                    <circle cx="234" cy="62.5" r="3" fill="var(--amber)" />
+                  </g>
+                  <circle cx="66" cy="14" r="1.8" fill="var(--amber)" />
+                  <circle cx="192" cy="81" r="2" fill="currentColor" opacity=".48" />
+                </svg>
+              )}
+              <div className="shisi-mark">
+                <ShisiLogoMark size={64} gradientId="sGradAuth" />
+              </div>
             </div>
             <h1>拾思</h1>
             <p>{tab === 'register' ? '创建你的账号' : '先记下来，晚点再整理'}</p>
@@ -1163,24 +1234,37 @@ export function Auth() {
             {tab === 'login' ? (
               <motion.div key="login" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}
-                style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-
+                className="shisi-login">
+                <div className="shisi-method" role="group" aria-label="登录方式">
+                  {(['phone', 'email'] as const).map(value => (
+                    <button key={value} type="button" aria-pressed={method === value}
+                      disabled={loading || success}
+                      onClick={() => {
+                        if (method === value) return;
+                        setMethod(value);
+                        setShowPwd(false);
+                        setErrors({});
+                      }}>
+                      {value === 'phone' ? '验证码登录' : '密码登录'}
+                    </button>
+                  ))}
+                </div>
                 <div ref={formScope} className="shisi-card flush shisi-field-group">
                   <AnimatePresence mode="wait" initial={false}>
                     {method === 'phone' ? (
                       <motion.div key="phone" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
-                        <Field icon={Phone} placeholder="手机号（11位）" value={form.phone}
+                        <Field icon={Phone} placeholder="手机号（11位）" autoComplete="tel" value={form.phone}
                           onChange={setF('phone')} inputMode="numeric" />
-                        <Field icon={ShieldCheck} placeholder="验证码" value={form.code}
+                        <Field icon={ShieldCheck} placeholder="验证码" autoComplete="one-time-code" value={form.code}
                           onChange={setF('code')} inputMode="numeric" rightSlot={<SmsBtn />} />
                       </motion.div>
                     ) : (
                       <motion.div key="email" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
-                        <Field icon={User} placeholder="账号或邮箱地址" value={form.email}
+                        <Field icon={User} placeholder="账号或邮箱地址" autoComplete="username" value={form.email}
                           onChange={setF('email')} />
-                        <Field icon={Lock} type={showPwd ? 'text' : 'password'} placeholder="密码"
+                        <Field icon={Lock} type={showPwd ? 'text' : 'password'} placeholder="密码" autoComplete="current-password"
                           value={form.password} onChange={setF('password')}
                           rightSlot={<EyeBtn show={showPwd} toggle={() => setShowPwd(v => !v)} />} />
                       </motion.div>
@@ -1189,13 +1273,6 @@ export function Auth() {
                 </div>
 
                 {loginError && <FieldError error={loginError} />}
-
-                <div className="shisi-auth-note">
-                  <button type="button" className="shisi-link-btn"
-                    onClick={() => { setMethod(m => (m === 'phone' ? 'email' : 'phone')); setErrors({}); }}>
-                    {method === 'phone' ? '用密码登录' : '用验证码登录'}
-                  </button>
-                </div>
 
                 <button type="button" className="shisi-btn primary" onClick={handleSubmit} disabled={loading || success}>
                   {loading ? <Spinner /> : success ? <CheckCircle2 size={22} /> : '登录'}

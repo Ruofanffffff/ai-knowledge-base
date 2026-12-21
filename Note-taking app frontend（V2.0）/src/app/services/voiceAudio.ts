@@ -1,13 +1,37 @@
+import { hasSpeechSessions } from './harmonySpeech';
 import { SpeechService } from './speechService';
 
 export function localVoice() {
-  const list = window.speechSynthesis?.getVoices?.() ?? [];
-  const local = list.filter((v) => v.localService && /^zh([-_]|$)/i.test(v.lang));
+  let list: SpeechSynthesisVoice[];
+  try {
+    list = window.speechSynthesis?.getVoices?.() ?? [];
+  } catch {
+    return;
+  }
+  const local = list.filter((v) => v.localService === true && /^zh([-_]|$)/i.test(v.lang));
   return local.find((v) => /CN|Hans/i.test(v.lang)) ?? local[0];
 }
 
 export function supportsConversation() {
-  return Boolean(localVoice() && window.SpeechSynthesisUtterance && SpeechService.getProvider() !== 'none');
+  const provider = SpeechService.getProvider();
+  return Boolean(
+    localVoice() &&
+      window.SpeechSynthesisUtterance &&
+      provider !== 'none' &&
+      (provider !== 'harmony' || hasSpeechSessions())
+  );
+}
+
+export function subscribeVoices(refresh: () => void) {
+  const synth = window.speechSynthesis;
+  synth?.addEventListener?.('voiceschanged', refresh);
+  return () => synth?.removeEventListener?.('voiceschanged', refresh);
+}
+
+export class IncompleteSpeech extends Error {
+  constructor(readonly hint?: string) {
+    super('incomplete speech');
+  }
 }
 
 const cancelled = () => new DOMException('Session ended', 'AbortError');
@@ -49,7 +73,7 @@ export function speakLine(text: string, signal: AbortSignal) {
 
 // Providers differ on the ordering of final, end and stop. Consume one utterance
 // once, and only after the recorder has stopped. Partial text is display-only.
-export function hearLine(signal: AbortSignal, show: (value: string) => void) {
+export function hearLine(signal: AbortSignal, show: (value: string) => void, onReady?: () => void) {
   return new Promise<string>((resolve, reject) => {
     if (signal.aborted) return reject(cancelled());
     let handle: Awaited<ReturnType<typeof SpeechService.startListening>> | undefined;
@@ -59,14 +83,14 @@ export function hearLine(signal: AbortSignal, show: (value: string) => void) {
       ended = false,
       closing = false,
       closed = false;
-    let silence = 0;
+    let silence = 0,
+      idle = 0;
+    let hint: string | undefined;
+    const harmony = SpeechService.getProvider() === 'harmony';
     const hard = window.setTimeout(() => {
       error = true;
       void finish();
     }, 25000);
-    const idle = window.setTimeout(() => {
-      if (!partial && !final) void finish();
-    }, 10000);
     function schedule(ms: number) {
       if (closing || closed) return;
       clearTimeout(silence);
@@ -82,7 +106,8 @@ export function hearLine(signal: AbortSignal, show: (value: string) => void) {
       if (closed) return;
       closed = true;
       clear();
-      if (!closing) void handle?.stop().catch(() => {});
+      // The Harmony bridge observes this signal and must cancel, never finish, on abort.
+      if (!closing && !harmony) void handle?.stop().catch(() => {});
       reject(cancelled());
     }
     async function finish() {
@@ -90,10 +115,10 @@ export function hearLine(signal: AbortSignal, show: (value: string) => void) {
       closing = true;
       clearTimeout(silence);
       try {
-        if (!handle?.started) throw new Error('not started');
+        if (!handle?.started) throw new IncompleteSpeech(hint);
         await handle.stop();
         if (closed) return;
-        if (error || !final || partial || final.length > 4000) throw new Error('incomplete speech');
+        if (error || !final || partial || final.length > 4000) throw new IncompleteSpeech(hint);
         resolve(final);
       } catch (cause) {
         reject(cause);
@@ -104,7 +129,7 @@ export function hearLine(signal: AbortSignal, show: (value: string) => void) {
     }
     signal.addEventListener('abort', abort, { once: true });
     SpeechService.startListening(
-      { language: 'zh-CN', maxDurationMs: 24000, requireFinal: true },
+      { language: 'zh-CN', maxDurationMs: 24000, requireFinal: true, signal },
       {
         onPartial(value) {
           if (closed || !value.trim()) return;
@@ -124,10 +149,17 @@ export function hearLine(signal: AbortSignal, show: (value: string) => void) {
         },
         onListeningChange(active) {
           if (closed) return;
+          if (active && !idle) {
+            onReady?.();
+            idle = window.setTimeout(() => {
+              if (!partial && !final) void finish();
+            }, 10000);
+          }
           ended = !active;
-          if (ended) schedule(final && !partial ? 120 : 1700);
+          if (ended) schedule(error ? 0 : final && !partial ? 120 : 1700);
         },
-        onError() {
+        onError(message) {
+          if (harmony) hint = message;
           error = true;
           schedule(0);
         },

@@ -39,9 +39,9 @@ describe('Note Data Round-trip Consistency - Property-Based Tests', () => {
             expect(deserialized.content).toBe(note.content);
             expect(deserialized.tags).toEqual(note.tags);
             
-            // Dates are serialized as ISO strings, so compare as strings
-            expect(deserialized.createdAt).toBe(note.createdAt.toISOString());
-            expect(deserialized.updatedAt).toBe(note.updatedAt.toISOString());
+            // fast-check can also generate Invalid Date. JSON encodes it as null.
+            expect(deserialized.createdAt).toBe(Number.isNaN(note.createdAt.getTime()) ? null : note.createdAt.toISOString());
+            expect(deserialized.updatedAt).toBe(Number.isNaN(note.updatedAt.getTime()) ? null : note.updatedAt.toISOString());
           }
         ),
         { numRuns: 100 }

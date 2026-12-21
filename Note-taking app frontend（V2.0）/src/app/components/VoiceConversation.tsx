@@ -7,16 +7,22 @@ import { LightRing } from './LightRing';
 import { CompanionSheet } from './CompanionSheet';
 import type { Companion } from '../services/useCompanion';
 import { agentAvailable, askAgent } from '../services/voiceAgent';
-import { hearLine, speakLine } from '../services/voiceAudio';
+import { hearLine, IncompleteSpeech, speakLine } from '../services/voiceAudio';
 import { respond, type SpokenReply } from '../services/voiceDialogue';
 
 type Props = { model: Companion; manual: () => void; close: () => void };
-const labels = { listening: '正在听', thinking: '正在处理', speaking: '拾思在说', paused: '已暂停' };
+const labels = {
+  starting: '正在准备麦克风',
+  listening: '正在听',
+  thinking: '正在处理',
+  speaking: '拾思在说',
+  paused: '已暂停',
+};
 export function VoiceConversation({ model, manual, close }: Props) {
   const { isDark } = useTheme();
   const { addNote } = useNotes();
   const navigate = useNavigate();
-  const [phase, setPhase] = useState<keyof typeof labels>('listening');
+  const [phase, setPhase] = useState<keyof typeof labels>('starting');
   const [heard, setHeard] = useState('');
   const [reply, setReply] = useState<SpokenReply>();
   const [notice, setNotice] = useState('');
@@ -58,9 +64,9 @@ export function VoiceConversation({ model, manual, close }: Props) {
         })
         .catch(() => {});
     const hidden = () => {
-      if (document.hidden) pause('已停止收音。回来后可以重新开始。');
+      if (document.hidden) pause('对话已暂停。回来后可以重新开始。');
     };
-    const suspend = () => pause('已停止收音。');
+    const suspend = () => pause('对话已暂停。');
     const accountChange = (e: StorageEvent) => {
       if (!e.key || e.key === 'user_info' || e.key === 'access_token') leave(current.current.close);
     };
@@ -73,12 +79,13 @@ export function VoiceConversation({ model, manual, close }: Props) {
       if (document.hidden) return hidden();
       let last: SpokenReply | undefined;
       while (!signal.aborted) {
-        setPhase('listening');
+        setPhase('starting');
         let input: string;
         try {
-          input = await hearLine(signal, setHeard);
-        } catch {
-          if (!signal.aborted) pause('没有听清完整的一句，已停止收音。可以重新开始，或改用文字。');
+          input = await hearLine(signal, setHeard, () => setPhase('listening'));
+        } catch (error) {
+          const hint = error instanceof IncompleteSpeech ? error.hint : undefined;
+          if (!signal.aborted) pause(hint || '没有听清完整的一句。可以重新开始，或改用文字。');
           return;
         }
         if (signal.aborted) return;
@@ -133,7 +140,7 @@ export function VoiceConversation({ model, manual, close }: Props) {
           if (!signal.aborted) {
             control.abort();
             setPhase('paused');
-            setNotice('朗读中断，已停止收音。请查看文字，待确认操作已取消。');
+            setNotice('朗读中断，对话已暂停。请查看文字，待确认操作已取消。');
           }
           return;
         }
@@ -221,7 +228,7 @@ export function VoiceConversation({ model, manual, close }: Props) {
             <Keyboard size={17} />
             文字
           </button>
-          <button onClick={() => (paused ? resume() : pause('已停止收音。继续时会开启新话题。'))}>
+          <button onClick={() => (paused ? resume() : pause('对话已暂停。继续时会开启新话题。'))}>
             {paused ? (
               <>
                 <Mic size={16} />
@@ -241,9 +248,11 @@ export function VoiceConversation({ model, manual, close }: Props) {
         </div>
         <p className="sc-talk-caption">
           {paused
-            ? '麦克风已关闭'
+            ? '可以继续对话或改用文字'
+            : phase === 'starting'
+            ? '请等到显示“正在听”再说话'
             : phase === 'speaking'
-            ? '播报时关闭麦克风，说完后自动听下一句'
+            ? '播报结束后自动听下一句'
             : '说“结束对话”即可退出，也可以说“改用文字”'}
         </p>
       </section>

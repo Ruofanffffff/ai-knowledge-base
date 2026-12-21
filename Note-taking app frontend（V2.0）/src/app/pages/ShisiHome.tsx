@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router';
 import {
   CalendarDays,
@@ -17,7 +17,7 @@ import { BottomNav } from '../components/BottomNav';
 import { ScanRecognition } from '../components/ScanRecognition';
 import { ShisiLogoMark } from '../components/ShisiLogo';
 import { CompanionSheet } from '../components/CompanionSheet';
-import { supportsConversation } from '../services/voiceAudio';
+import { subscribeVoices, supportsConversation } from '../services/voiceAudio';
 import { VoiceTurn } from '../components/VoiceTurn';
 import { LightRing } from '../components/LightRing';
 import { useTheme } from '../components/context/ThemeContext';
@@ -67,14 +67,7 @@ export function ShisiHome() {
   };
 
   const [voice, setVoice] = useState(false);
-  const [conversation, setConversation] = useState(supportsConversation);
-  useEffect(() => {
-    const synth = window.speechSynthesis;
-    const refresh = () => setConversation(supportsConversation());
-    synth?.addEventListener?.('voiceschanged', refresh);
-    refresh();
-    return () => synth?.removeEventListener?.('voiceschanged', refresh);
-  }, []);
+  const conversation = useSyncExternalStore(subscribeVoices, supportsConversation);
   const [more, setMore] = useState(false);
   const { isDark } = useTheme();
   const model = useCompanion(true);

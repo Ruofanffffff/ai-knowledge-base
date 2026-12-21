@@ -5,7 +5,7 @@ const http = require('http');
 // const https = require('https');
 const os = require('os');
 const multer = require('multer');
-const cors = require('cors');
+const apiCors = require('./middleware/apiCors');
 const { errorHandler, notFound } = require('./middleware/errorHandler');
 const { Document, Packer, Paragraph, TextRun } = require('docx');
 const JSZip = require('jszip');
@@ -71,12 +71,7 @@ const { logger, accessLogMiddleware, errorHandlerMiddleware, getLogStatus, clean
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(cors({
-  origin: true, // Reflect request origin to support credentials
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
-  credentials: true
-}));
+app.use(apiCors);
 
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
