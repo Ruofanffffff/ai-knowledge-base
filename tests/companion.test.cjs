@@ -133,7 +133,10 @@ test('Express and Prisma isolate identities, deduplicate captures, validate owne
   const root = path.join(__dirname, '..');
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'shisi-companion-'));
   const schema = path.join(temp, 'schema.prisma');
-  const url = 'file:' + path.join(temp, 'fixture.db');
+  // Some SQLite schema engines require an existing empty file on the first db push.
+  const fixture = path.join(temp, 'fixture.db');
+  fs.writeFileSync(fixture, '', { flag: 'wx' });
+  const url = 'file:' + fixture;
   const source = fs.readFileSync(path.join(root, 'prisma/schema.prisma'), 'utf8');
   assert.match(source, /url\s*=\s*"file:\.\.\/data\/knowledge_graph\.db"/);
   fs.writeFileSync(

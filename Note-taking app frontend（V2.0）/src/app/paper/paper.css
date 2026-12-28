@@ -1,0 +1,1251 @@
+@import './base.css';
+.paperUI:is(.screen-lib, .screen-chain, .screen-topic) {
+  --film: #ffffff82;
+  --edge: #ffffffce;
+  --shadow: 0 4px 14px #4544730b, 0 12px 30px #3335700d;
+  --glow: inset 1px 1px 1px #fffe, inset -1px -1px 1px #fff6;
+}
+.paperUI:is(.screen-lib, .screen-chain, .screen-topic):not(.night) {
+  background: radial-gradient(ellipse 88% 47% at 4% 40%, #bbe5ffcf, transparent 96%),
+    radial-gradient(ellipse 85% 51% at 101% 55%, #eccaffc4, transparent 97%),
+    radial-gradient(ellipse 76% 22% at 60% 99%, #dde5fd, transparent),
+    linear-gradient(168deg, #feffff, #e9e8fd 60%, #fffaf5);
+}
+.paperUI:is(.screen-lib, .screen-chain, .screen-topic).night {
+  background: radial-gradient(ellipse 100% 56% at 2% 44%, #25456a, transparent),
+    radial-gradient(ellipse 100% 50% at 108% 57%, #442961, transparent), #101125;
+  --film: #33344d99;
+  --edge: #ffffff35;
+  --glow: inset 0.5px 1px 0.5px #ffffff40, inset 0 -1px 1px #fff1;
+}
+.paperUI:is(.screen-lib, .screen-chain, .screen-topic) .bar {
+  padding: 0 21px 0 24px;
+}
+.paperUI:is(.screen-lib, .screen-chain, .screen-topic) .bar h1 {
+  font-weight: 710;
+  letter-spacing: -1px;
+  font-size: 29px;
+}
+.paperUI .libTools {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.paperUI .libTools button {
+  position: relative;
+  width: 42px;
+  isolation: isolate;
+}
+.paperUI .libTools button:before {
+  content: '';
+  position: absolute;
+  inset: 3px 2px;
+  background: var(--film);
+  border-radius: 50%;
+  border: 1px solid var(--edge);
+  box-shadow: var(--glow), 0 3px 9px #2b30710c;
+  z-index: -1;
+}
+.paperUI .libTools button:last-child {
+  margin-left: 5px;
+  color: white;
+}
+.paperUI .libTools button:last-child:before {
+  inset: 2px 1px;
+  background: linear-gradient(145deg, #979bff, #6251db 76%);
+  box-shadow: inset 0 1px 1px #fffb, 0 3px 8px #4f48c329;
+}
+.paperUI .libTools button[aria-pressed='true'] {
+  color: var(--accent);
+}
+.paperUI .deckSpace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  isolation: isolate;
+  container-type: size;
+}
+.paperUI .grip {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  touch-action: none;
+}
+.paperUI .cardStack,
+.paperUI .cardRail {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  touch-action: none;
+}
+.paperUI .cardRail {
+  position: relative;
+  transform: none;
+  will-change: auto;
+}
+.paperUI .folio {
+  --tintA: #bcd8ff;
+  --tintB: #d9c0ff;
+  --r: 35px;
+  --haze: 0;
+  --shine: 19%;
+  position: absolute;
+  inset: clamp(35px, 8cqh, 58px) 8.5% clamp(32px, 7.5cqh, 54px);
+  border-radius: var(--r);
+  transform-origin: 50% 49%;
+  isolation: isolate;
+  box-shadow: 0 1px 1.5px #34345b12, 0 5px 10px #1c23520c, 0 22px 40px -15px #2f266853,
+    0 30px 65px -31px #33317135;
+  will-change: transform;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.paperUI .folio:before {
+  position: absolute;
+  content: '';
+  inset: 0;
+  border-radius: inherit;
+  clip-path: inset(0 round var(--r));
+  background: linear-gradient(144deg, var(--tintA), var(--tintB));
+}
+.paperUI .folio[aria-hidden='true'] {
+  pointer-events: none;
+  box-shadow: 0 4px 9px #36325a12, 0 12px 30px #393b6e1c;
+}
+.paperUI .folio.tint1 {
+  --tintA: #9adced;
+  --tintB: #ddd4f8;
+}
+.paperUI .folio.tint2 {
+  --tintA: #fbcac3;
+  --tintB: #b4c6ff;
+}
+.paperUI .folio.tint3 {
+  --tintA: #ffd8ac;
+  --tintB: #f1b8e2;
+}
+.paperUI .folio.pictured {
+  --tintA: #ade2ff;
+  --tintB: #efc9fc;
+}
+.paperUI .folioText,
+.paperUI .pinText span {
+  text-wrap: pretty;
+}
+.paperUI .folio .artwork {
+  border-radius: var(--r) var(--r) 0 0;
+  position: absolute;
+  inset: 0 0 auto;
+  height: 63%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.paperUI .artwork img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  pointer-events: none;
+}
+.paperUI .pictured .artwork {
+  mask-image: linear-gradient(#000 82%, transparent 100%);
+}
+.paperUI .plainNote .artwork {
+  background: radial-gradient(ellipse 65% 72% at 51% 56%, #ffffffe8, transparent),
+    linear-gradient(157deg, var(--tintA), var(--tintB));
+}
+.paperUI .noteEmblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 64px;
+  height: 64px;
+  margin-top: 5%;
+  background: #ffffff96;
+  color: #5649c9;
+  box-shadow: inset 2px 2px 3px #fff, 0 6px 20px #694eee32;
+}
+.paperUI .folio .foil {
+  border-radius: inherit;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background: linear-gradient(128deg, #fff2, transparent 30%),
+    radial-gradient(ellipse 75% 60% at var(--shine) -20%, #ffffff55, transparent);
+  opacity: 0.8;
+}
+.paperUI .folio .storyGlass {
+  position: absolute;
+  inset: 52% 0 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 27px 27px var(--r) var(--r);
+  padding: clamp(15px, 3.3cqh, 24px) 7% 14px;
+  background: linear-gradient(165deg, #ffffff9e, #f9fcffd6 48%, #ffffffa6),
+    linear-gradient(115deg, #e2f5ff40, #fff1fb30);
+  -webkit-backdrop-filter: blur(26px) saturate(1.35);
+  backdrop-filter: blur(26px) saturate(1.35);
+  box-shadow: inset 0 1.5px 1px #fffffff5, inset 0 3px 4px #d9efff60, 0 -6px 30px #18204e0e;
+}
+.paperUI .folio .storyGlass:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(ellipse 100% 80% at 100% 110%, var(--tintB), transparent);
+  opacity: 0.28;
+}
+.paperUI.night .folio .storyGlass {
+  background: linear-gradient(145deg, #151a37d6, #1b1b33fa 65%, #211e38ed);
+  box-shadow: inset 0 1px 1px #ffffff66;
+}
+.paperUI.night .folio .storyGlass:before {
+  opacity: 0.08;
+}
+.paperUI.night .folio .artwork {
+  filter: brightness(0.86);
+}
+.paperUI .folio .rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 7;
+  border: 1px solid #ffffffbd;
+  box-shadow: inset 2px 2px 2px #ffffffa6, inset -1px -2px 2px #fffb, inset 0 0 0 4px #fff2,
+    inset 0 -5px 14px #fff5;
+  background: linear-gradient(134deg, #ffffff60 -6%, transparent 15%, transparent 73%, #fff3),
+    rgba(229, 235, 255, calc(var(--haze) * 0.41));
+}
+.paperUI.night .folio .rim {
+  border-color: #fffa;
+  box-shadow: inset 1px 1px 1px #ffffff70, inset -1px -1px 1px #fff5;
+  background: rgba(28, 29, 73, calc(var(--haze) * 0.42));
+}
+.paperUI .glassType,
+.paperUI .folio .glassSave {
+  position: absolute;
+  top: 16px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  gap: 5px;
+  background: linear-gradient(125deg, #ffffff47, #181c4538), #18204d42;
+  border: 1px solid #ffffff85;
+  -webkit-backdrop-filter: blur(15px) saturate(1.6);
+  backdrop-filter: blur(15px) saturate(1.6);
+  box-shadow: inset 0.5px 1px 1px #fffa, inset 0.5px -1px 1px #fff3, 0 3px 8px #141f5626;
+  text-shadow: 0 1px 4px #0c123963;
+}
+.paperUI .glassType {
+  left: 16px;
+  height: 32px;
+  border-radius: 18px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  font-weight: 560;
+  pointer-events: none;
+}
+.paperUI .folio .glassSave {
+  top: 14px;
+  right: 14px;
+  z-index: 6;
+  border-radius: 50%;
+  min-height: 40px;
+  width: 40px;
+  height: 40px;
+}
+.paperUI .folio .glassSave[aria-pressed='true'] {
+  color: #ffdd8a;
+}
+.paperUI .glassSave svg {
+  filter: drop-shadow(0 1px 1px #0003);
+}
+.paperUI .plainNote .glassSave,
+.paperUI .plainNote .glassType {
+  color: #34315a;
+  text-shadow: none;
+  background: #fffb;
+}
+.paperUI .plainNote .glassSave[aria-pressed='true'] {
+  color: #bd690a;
+}
+.paperUI .folioDate,
+.paperUI .folioBase {
+  color: #606182;
+  font-size: 13px;
+  line-height: 1.45;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.paperUI .folioDate i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.paperUI .storyGlass h2 {
+  margin: 7px 0 9px;
+  font-size: clamp(21px, 6.1cqw, 26px);
+  font-weight: 680;
+  line-height: 1.35;
+  letter-spacing: -0.6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.paperUI .folioText,
+.paperUI .pinText span {
+  font-size: 15px;
+  line-height: 1.7;
+  letter-spacing: 0.08px;
+  color: #434964;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.paperUI .folioBase {
+  margin-top: auto;
+  min-height: 40px;
+  flex: none;
+}
+.paperUI .folioTag {
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--accent);
+}
+.paperUI .folio .readNote {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 5;
+  touch-action: none;
+  cursor: inherit;
+}
+.paperUI .folio .readNote:focus-visible {
+  outline-offset: -5px;
+  border-radius: inherit;
+}
+.paperUI .folio .pair {
+  min-height: 42px;
+  padding: 0 15px;
+  font-size: 13px;
+  font-weight: 580;
+  position: absolute;
+  bottom: 13px;
+  right: 5.5%;
+  z-index: 6;
+  isolation: isolate;
+  color: var(--text);
+}
+.paperUI .pair:before {
+  position: absolute;
+  content: '';
+  inset: 3px 0;
+  z-index: -1;
+  border-radius: 22px;
+  border: 1px solid var(--edge);
+  box-shadow: var(--glow), 0 2px 6px #655eaa19;
+  background: var(--film);
+}
+.paperUI.night :is(.folioText, .folioBase, .folioDate, .pinText span) {
+  color: #d8d9eb;
+}
+.paperUI .assist {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.paperUI .pinnedNote {
+  margin: 10px 22px 0;
+  background: var(--film);
+  border: 1px solid var(--edge);
+  border-radius: 26px;
+  padding: 3px 17px 15px;
+  box-shadow: var(--glow), var(--shadow);
+}
+.paperUI .compareRow,
+.paperUI .compareRow span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.paperUI .compareRow {
+  justify-content: space-between;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 550;
+}
+.paperUI .compareRow button {
+  font-size: 13px;
+  gap: 4px;
+  color: var(--sub);
+}
+.paperUI button.pinText {
+  width: 100%;
+  display: block;
+  text-align: left;
+}
+.paperUI .pinText b {
+  display: block;
+  font-size: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 6px;
+}
+.paperUI .pinText span {
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-line-clamp: 3;
+}
+.paperUI .comparing .folio {
+  inset: 34px 8% 30px;
+  --r: 28px;
+}
+.paperUI .comparing .storyGlass {
+  top: 41%;
+  border-radius: 20px 20px var(--r) var(--r);
+  padding: 15px 6% 12px;
+}
+.paperUI .comparing .artwork {
+  height: 60%;
+  mask-image: linear-gradient(#000 67%, transparent);
+}
+.paperUI .comparing .noteEmblem {
+  display: none;
+}
+.paperUI .comparing .storyGlass h2 {
+  font-size: 20px;
+  margin: 5px 0;
+}
+.paperUI .comparing .folioText {
+  font-size: 14px;
+  line-height: 1.62;
+  -webkit-line-clamp: 3;
+}
+.paperUI .comparing .folioBase {
+  min-height: 27px;
+}
+.paperUI .comparing .folioTag {
+  font-size: 13px;
+}
+@container (height < 598px) {
+  .paperUI .folio {
+    inset: 37px 8.25% 34px;
+    --r: 31px;
+  }
+  .paperUI .folio .storyGlass {
+    top: 51%;
+    padding-top: 16px;
+  }
+  .paperUI .folioText {
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-line-clamp: 3;
+  }
+  .paperUI .storyGlass h2 {
+    margin: 5px 0 6px;
+  }
+  .paperUI .comparing .storyGlass {
+    top: 38%;
+    padding: 12px 6% 9px;
+  }
+  .paperUI .comparing .folioBase {
+    min-height: 24px;
+  }
+  .paperUI .comparing .artwork {
+    height: 54%;
+  }
+  .paperUI .comparing .folioText {
+    -webkit-line-clamp: 3;
+  }
+  .paperUI .comparing .glassSave {
+    top: 10px;
+  }
+  .paperUI .comparing .glassType {
+    top: 12px;
+  }
+  .paperUI .pinnedNote {
+    margin-top: 5px;
+    padding-bottom: 12px;
+  }
+  .paperUI .pinText span {
+    font-size: 13.5px;
+    line-height: 1.56;
+  }
+}
+@container (height < 530px) {
+  .paperUI .folio .storyGlass {
+    top: 49%;
+    padding: 14px 6% 10px;
+  }
+  .paperUI .folio .pair {
+    bottom: 9px;
+  }
+  .paperUI .comparing .storyGlass {
+    top: 37%;
+    padding-top: 10px;
+  }
+  .paperUI .comparing .storyGlass h2 {
+    font-size: 18px;
+    margin: 3px 0;
+  }
+  .paperUI .comparing .folioText {
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  .paperUI .comparing .folio {
+    inset: 24px 8% 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .paperUI.screen-lib * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@container (height < 530px) {
+  .paperUI .comparing .folioBase {
+    display: none;
+  }
+}
+@container (height < 460px) {
+  .paperUI .folio {
+    inset: 25px 8.5% 16px;
+    --r: 27px;
+  }
+  .paperUI .folio .storyGlass {
+    top: 48%;
+    padding: 12px 6% 8px;
+  }
+  .paperUI .storyGlass h2 {
+    font-size: 19px;
+    margin: 3px 0 4px;
+  }
+  .paperUI .folioText {
+    font-size: 13.5px;
+    line-height: 1.52;
+  }
+  .paperUI .comparing .folio {
+    inset: 20px 8% 11px;
+  }
+  .paperUI .comparing .storyGlass {
+    top: 36%;
+  }
+  .paperUI .comparing .glassSave {
+    top: 7px;
+    right: 10px;
+    min-height: 36px;
+    height: 36px;
+    width: 36px;
+  }
+  .paperUI .comparing .glassType {
+    top: 8px;
+    left: 10px;
+  }
+  .paperUI .pinnedNote {
+    padding: 0 14px 11px;
+    margin-inline: 17px;
+  }
+  .paperUI .compareRow button {
+    min-height: 37px;
+  }
+  .paperUI .pinText b {
+    font-size: 16px;
+    margin-bottom: 3px;
+  }
+  .paperUI .pinText span {
+    line-height: 1.48;
+  }
+}
+@container (height < 405px) {
+  .paperUI .folio .storyGlass {
+    top: 47%;
+    padding: 10px 6% 7px;
+  }
+  .paperUI .folioBase {
+    min-height: 34px;
+  }
+  .paperUI .folio .pair {
+    bottom: 3px;
+  }
+  .paperUI .folioText {
+    -webkit-line-clamp: 2;
+  }
+  .paperUI .comparing .storyGlass {
+    top: 34%;
+  }
+  .paperUI .comparing .folioText {
+    -webkit-line-clamp: 2;
+  }
+  .paperUI .pinText span {
+    -webkit-line-clamp: 2;
+  }
+}
+
+.topicIcon {
+  --diameter: 34px;
+  display: block;
+  flex: none;
+  pointer-events: none;
+  width: var(--diameter);
+  height: var(--diameter);
+  position: relative;
+  overflow: hidden;
+}
+.topicIcon > img {
+  position: absolute;
+  display: block;
+  max-width: none;
+  height: auto;
+  user-select: none;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.paperUI.night .topicIcon {
+  filter: brightness(1.36) contrast(0.84) saturate(0.94);
+}
+.paperUI.night :is(.topicIcon-0, .topicIcon-1, .topicIcon-4, .topicIcon-5) {
+  filter: brightness(1.72) contrast(0.72) saturate(0.85);
+}
+.paperUI:is(.screen-chain, .screen-topic):not(.night) {
+  --accent: #5553a6;
+  --sub: #60657a;
+  --text: #202238;
+  --glow: inset 0 1px 0 #ffffff75;
+  --edge: #ffffffce;
+  --shadow: 0 5px 24px #373a5c0c;
+  background: radial-gradient(ellipse 92% 58% at 0% 39%, #d5e7f7d9, transparent 97%),
+    radial-gradient(ellipse 91% 59% at 103% 51%, #e5def4d4, transparent 96%),
+    linear-gradient(163deg, #fdfdfe, #f1eff9 63%, #faf6f0);
+}
+.paperUI:is(.screen-chain, .screen-topic).night {
+  --glow: inset 0 1px 0 #f5f6ff08;
+  --edge: #e8edff25;
+  --shadow: 0 5px 22px #0a112114;
+  background: radial-gradient(ellipse 114% 75% at 0% 40%, #29394e, transparent 85%),
+    radial-gradient(ellipse 108% 61% at 96% 44%, #302e49, transparent 84%), #171929;
+}
+.paperUI.screen-topic .topicLocate {
+  border-radius: 50%;
+  background: var(--film);
+  color: var(--accent);
+  border: 1px solid var(--edge);
+  box-shadow: var(--glow), var(--shadow);
+}
+.paperUI.screen-chain .paper {
+  container-type: size;
+}
+.paperUI.screen-chain .chainMeta {
+  display: flex;
+  align-items: center;
+  color: var(--sub);
+  font-size: 13px;
+  letter-spacing: 0.05px;
+}
+.paperUI .withNav .pad.chain {
+  --foot: var(--navSpace);
+  --reading: color-mix(in srgb, var(--text) 82%, var(--sub));
+  padding: 6px 20px var(--foot);
+  animation: none;
+}
+
+.paperUI .withNav .pad.graphPage {
+  height: 100cqh;
+  min-height: calc(477px + var(--foot));
+  display: flex;
+  flex-direction: column;
+}
+.paperUI .mode {
+  display: flex;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 30px;
+  background: #625ac111;
+  box-shadow: inset 0 1px 2px #5250ab0d, 0 1px 0 #fff6;
+  border: 1px solid var(--edge);
+  flex: none;
+}
+.paperUI .mode button {
+  flex: 1;
+  min-height: 39px;
+  font-size: 14px;
+  font-weight: 560;
+  border-radius: 24px;
+  color: var(--sub);
+  transition: background-color 0.25s, color 0.25s;
+}
+.paperUI .mode button svg {
+  stroke-width: 1.85;
+}
+.paperUI .mode button[aria-pressed='true'] {
+  font-weight: 650;
+  color: var(--accent);
+  background: linear-gradient(153deg, #fff, #f8f8ffcf);
+  box-shadow: var(--glow), 0 2px 6px #35327213, 0 5px 14px #3b35720a;
+}
+.paperUI.night .mode {
+  background: #09082129;
+  box-shadow: none;
+}
+.paperUI.night .mode button[aria-pressed='true'] {
+  background: linear-gradient(135deg, #7064cd66, #5c559956);
+  color: #f3f1ff;
+}
+.paperUI .graphView {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  gap: 9px;
+  padding-bottom: 2px;
+}
+.paperUI .atlas {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  margin: 0 -13px;
+  container-type: size;
+}
+.paperUI .cosmos {
+  --motif: clamp(48px, min(15.5cqw, 14.7cqh), 64px);
+  --focus-motif: clamp(70px, min(23cqw, 22cqh), 98px);
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+.paperUI .cosmos:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.47;
+  background: radial-gradient(
+      ellipse 56% 54% at 50% 43%,
+      color-mix(in srgb, var(--light) 22%, transparent),
+      transparent
+    ),
+    radial-gradient(circle at center, #fff 1px, transparent 1.4px) 0 0 / 33px 33px;
+  mask-image: radial-gradient(ellipse 68% 58% at 50% 48%, black 20%, transparent 100%);
+}
+.paperUI.night .cosmos:before {
+  opacity: 0.23;
+}
+.paperUI .paths {
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  pointer-events: none;
+  overflow: visible;
+}
+.paperUI .routes {
+  animation: shisiConnect 0.53s ease-out both;
+}
+@keyframes shisiConnect {
+  0%,
+  24% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.paperUI .indirectLink {
+  stroke: #757791;
+  opacity: 0.31;
+}
+.paperUI .directLink .filament {
+  stroke: var(--tone);
+  opacity: 0.64;
+}
+.paperUI.night .indirectLink {
+  stroke: #cecdfa;
+  opacity: 0.32;
+}
+.paperUI.night .directLink .filament {
+  stroke: var(--light);
+  opacity: 0.8;
+}
+.paperUI .flowLine {
+  stroke: var(--tone);
+  stroke-dasharray: 0.01 99.99;
+  stroke-dashoffset: -55;
+  animation: shisiTrace 4.4s linear infinite;
+}
+.paperUI.night .flowLine {
+  stroke: var(--light);
+}
+.paperUI .directLink:nth-child(even) .flowLine {
+  animation-delay: -1.7s;
+}
+.paperUI .directLink:nth-child(3n) .flowLine {
+  animation-delay: -3.1s;
+}
+@keyframes shisiTrace {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+.paperUI .node {
+  --size: var(--motif);
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: var(--size);
+  height: var(--size);
+  min-height: 0;
+  border-radius: 12px;
+  transition: top 0.42s cubic-bezier(0.2, 0.79, 0.23, 1), left 0.42s cubic-bezier(0.2, 0.79, 0.23, 1),
+    width 0.36s ease, height 0.36s ease, transform 0.18s ease;
+}
+/* The press animation provides feedback without flashing the image bounds. */
+.paperUI .node,
+.paperUI .wikiLine,
+.paperUI .relation,
+.paperUI .relRow button {
+  -webkit-tap-highlight-color: transparent;
+}
+.paperUI .node:active {
+  transform: translate(-50%, -50%) scale(0.94);
+}
+.paperUI .node.chosen {
+  --size: var(--focus-motif);
+  z-index: 2;
+}
+.paperUI .node .topicIcon {
+  width: 100%;
+  height: 100%;
+}
+.paperUI .node.far .topicIcon {
+  opacity: 0.83;
+}
+.paperUI .node:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.paperUI .node b {
+  pointer-events: auto;
+  position: absolute;
+  top: calc(100% + 5px);
+  white-space: nowrap;
+  line-height: 1.4;
+  font-size: 13px;
+  font-weight: 580;
+  color: var(--reading);
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 5px var(--paper), 0 0 3px var(--paper);
+}
+.paperUI .node.chosen b {
+  top: calc(100% + 8px);
+  font-size: 16px;
+  font-weight: 680;
+  color: var(--text);
+}
+.paperUI .mapKey {
+  position: absolute;
+  bottom: 7px;
+  left: 16px;
+  right: 14px;
+  height: 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+.paperUI .mapKey span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--sub);
+  font-size: 11.5px;
+}
+.paperUI .mapKey button {
+  width: 38px;
+  min-height: 38px;
+  pointer-events: auto;
+  background: var(--film);
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  box-shadow: var(--glow), var(--shadow);
+  color: var(--sub);
+}
+.paperUI .focusCard,
+.paperUI .wikiLine,
+.paperUI .topic .synthesis,
+.paperUI .topic .citation {
+  border-radius: 27px;
+  border: 1px solid var(--edge);
+  box-shadow: var(--glow), var(--shadow);
+  background: var(--film);
+  -webkit-backdrop-filter: blur(26px) saturate(1.28);
+  backdrop-filter: blur(26px) saturate(1.28);
+}
+.paperUI .focusCard {
+  padding: 14px 19px 4px;
+  flex: none;
+  animation: shisiRise 0.32s ease-out;
+  min-height: 192px;
+  display: flex;
+  flex-direction: column;
+}
+.paperUI .focusCard .openFocus {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 37px;
+}
+.paperUI .openFocus strong {
+  font-size: 21px;
+  color: var(--text);
+  letter-spacing: -0.5px;
+  font-weight: 680;
+}
+.paperUI .openFocus span,
+.paperUI .focusBottom span {
+  font-size: 12px;
+  color: var(--sub);
+}
+.paperUI .openFocus i {
+  margin-left: auto;
+  display: flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  box-shadow: var(--glow), 0 2px 6px #32346910;
+  background: var(--film);
+  color: var(--accent);
+}
+.paperUI .focusCard p,
+.paperUI .bridge {
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--reading);
+  text-align: left;
+  margin: 6px 0 12px;
+}
+.paperUI .focusCard p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.paperUI .bridge {
+  width: 100%;
+  justify-content: space-between;
+  min-height: 62px;
+}
+.paperUI .bridge small,
+.paperUI .bridge b {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.paperUI .bridge small {
+  color: var(--sub);
+  font-size: 12px;
+}
+.paperUI .bridge b {
+  color: var(--accent);
+  font-weight: 600;
+}
+.paperUI .bridge > svg {
+  flex: none;
+  color: var(--accent);
+}
+.paperUI .focusBottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+}
+.paperUI .focusBottom span,
+.paperUI .focusBottom button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.paperUI .focusBottom button {
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  gap: 2px;
+}
+.paperUI .wikiView .search {
+  margin: 16px 0 0;
+  background: var(--film);
+  box-shadow: var(--glow), 0 2px 8px #32346908;
+  border: 1px solid var(--edge);
+  border-radius: 25px;
+}
+.paperUI .wikiView .sectionTitle {
+  margin: 15px 1px 5px;
+  min-height: 38px;
+}
+.paperUI .wikiView .sectionTitle h2 {
+  font-size: 17px;
+}
+.paperUI .wikiGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.paperUI .wikiLine {
+  padding: 15px 16px 17px;
+  text-align: left;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 3px;
+  min-height: clamp(138px, calc((100cqh - var(--foot) - 211px) / 3), 177px);
+  position: relative;
+  isolation: isolate;
+  border-radius: 25px;
+  background: radial-gradient(
+      ellipse 92% 88% at 7% 0%,
+      color-mix(in srgb, var(--tone) 8%, transparent),
+      transparent
+    ),
+    linear-gradient(153deg, #ffffffa6, #ffffffc2);
+}
+.paperUI.night .wikiLine {
+  background: radial-gradient(
+      ellipse 80% 86% at 4% 0%,
+      color-mix(in srgb, var(--tone) 17%, transparent),
+      transparent
+    ),
+    var(--film);
+}
+.paperUI .wikiLine .wikiTop {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  justify-content: space-between;
+  margin-bottom: auto;
+  padding-bottom: 10px;
+}
+.paperUI .wikiTop > span:last-child {
+  font-size: 11.5px;
+  letter-spacing: 0.6px;
+  color: var(--sub);
+  margin-top: 3px;
+}
+.paperUI .wikiLine .topicIcon {
+  --diameter: clamp(43px, 7.1cqh, 56px);
+}
+.paperUI .wikiLine b {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  letter-spacing: -0.25px;
+  font-size: 17px;
+  font-weight: 650;
+}
+.paperUI .wikiLine b svg {
+  color: var(--accent);
+}
+.paperUI .wikiLine small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--sub);
+}
+.paperUI .pageIdentity {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin: 0 0 22px;
+}
+.paperUI .pageIdentity .topicIcon {
+  --diameter: 60px;
+}
+.paperUI .pageIdentity div > span {
+  font-size: 12.5px;
+  color: var(--sub);
+}
+.paperUI .pageIdentity h1 {
+  margin: 2px 0 0;
+  font-size: 26px;
+}
+.paperUI .topic .synthesis {
+  padding: 19px;
+}
+.paperUI .topic .synthesis p {
+  font-size: 15px;
+  line-height: 1.7;
+}
+.paperUI .topic .sectionTitle {
+  margin-top: 18px;
+}
+.paperUI .topic .relRow {
+  padding-block: 4px;
+  gap: 10px;
+}
+.paperUI .topic .relRow button {
+  padding: 0 13px 0 8px;
+  gap: 7px;
+  border-radius: 24px;
+  box-shadow: var(--glow), 0 1px 5px #1c256a0a;
+  background: var(--film);
+  border: 1px solid var(--edge);
+}
+.paperUI .relRow .topicIcon {
+  --diameter: 26px;
+}
+.paperUI .topic .citation {
+  border-radius: 23px;
+}
+.paperUI .relation .topicIcon {
+  --diameter: 34px;
+}
+@container (height < 724px) {
+  .paperUI .focusCard {
+    min-height: 174px;
+    padding: 10px 16px 3px;
+  }
+  .paperUI .focusCard p,
+  .paperUI .bridge {
+    font-size: 14px;
+    margin: 4px 0 8px;
+    line-height: 1.55;
+  }
+  .paperUI .wikiGrid {
+    gap: 12px;
+  }
+  .paperUI .wikiLine {
+    padding: 13px 15px;
+    min-height: clamp(120px, calc((100cqh - var(--foot) - 196px) / 3), 165px);
+  }
+  .paperUI .wikiLine .topicIcon {
+    --diameter: clamp(40px, 6.5cqh, 51px);
+  }
+  .paperUI .wikiLine .wikiTop {
+    padding-bottom: 6px;
+  }
+  .paperUI .wikiView .sectionTitle {
+    margin-top: 9px;
+  }
+}
+@container (height < 630px) {
+  .paperUI .focusCard {
+    min-height: 146px;
+    padding: 8px 14px 1px;
+  }
+  .paperUI .focusCard p,
+  .paperUI .bridge {
+    -webkit-line-clamp: 2;
+    font-size: 13.5px;
+    min-height: 42px;
+  }
+  .paperUI .focusCard .openFocus {
+    min-height: 34px;
+  }
+  .paperUI .openFocus strong {
+    font-size: 18px;
+  }
+  .paperUI .focusBottom button {
+    min-height: 40px;
+  }
+  .paperUI .wikiLine {
+    border-radius: 20px;
+  }
+}
+@container (width < 355px) {
+  .paperUI .wikiLine {
+    padding: 12px;
+    gap: 2px;
+  }
+  .paperUI .wikiLine b {
+    font-size: 16px;
+  }
+  .paperUI .wikiLine small {
+    font-size: 11px;
+  }
+  .paperUI .wikiGrid {
+    gap: 10px;
+  }
+  .paperUI .focusCard .openFocus {
+    gap: 6px;
+  }
+  .paperUI .openFocus span {
+    font-size: 11px;
+  }
+  .paperUI .openFocus strong {
+    font-size: 18px;
+  }
+}
+@container (height < 630px) {
+  .paperUI .wikiView .sectionTitle {
+    display: none;
+  }
+  .paperUI .wikiView .search {
+    height: 39px;
+    margin: 8px 0 10px;
+  }
+  .paperUI .wikiLine {
+    padding: 9px 12px;
+    min-height: 0;
+    gap: 1px;
+  }
+  .paperUI .wikiLine .wikiTop {
+    padding-bottom: 4px;
+  }
+  .paperUI .wikiLine .topicIcon {
+    --diameter: 34px;
+  }
+  .paperUI .wikiLine b {
+    font-size: 15px;
+  }
+  .paperUI .wikiGrid {
+    gap: 9px;
+  }
+}
+@container (height < 340px) {
+  .paperUI .cosmos {
+    --motif: 44px;
+    --focus-motif: 62px;
+  }
+  .paperUI .node.chosen b {
+    font-size: 14px;
+    top: calc(100% + 6px);
+  }
+  .paperUI .mapKey {
+    bottom: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .paperUI.screen-chain *,
+  .paperUI.screen-topic * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

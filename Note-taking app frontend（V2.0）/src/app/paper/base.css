@@ -1,0 +1,486 @@
+.paperUI {
+  --text: #191b38;
+  --accent: #5445d5;
+  --sub: #575d76;
+  --line: #202b6b1a;
+  --paper: #f6f7fd;
+  --navSpace: calc(76px + max(env(safe-area-inset-bottom, 0px), 10px));
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  color: var(--text);
+  padding-top: calc(env(safe-area-inset-top, 0px) + 6px);
+  font-size: 15px;
+}
+.paperUI.night {
+  --text: #f4f5ff;
+  --accent: #c5bdff;
+  --sub: #c7c9e0;
+  --line: #ffffff24;
+  --paper: #202138;
+}
+.paperUI :where(button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  gap: 7px;
+  cursor: pointer;
+  color: inherit;
+  background: none;
+  border: none;
+  font: inherit;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.paperUI button:disabled {
+  cursor: default;
+}
+.paperUI button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.paperUI :where(h1, h2, p) {
+  color: inherit;
+  margin: 0;
+}
+.paperUI svg {
+  flex-shrink: 0;
+}
+.paperUI .bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  height: 62px;
+  width: 100%;
+  max-width: 620px;
+  margin-inline: auto;
+}
+.paperUI .bar button {
+  width: 42px;
+  height: 42px;
+}
+.paperUI .chainMeta {
+  margin-left: auto;
+  margin-right: 6px;
+}
+.paperUI .paper {
+  min-height: 0;
+  width: 100%;
+  flex: 1;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.paperUI .withNav,
+.paperUI .libraryPane,
+.paperUI .topic {
+  max-width: 620px;
+  margin: auto;
+}
+.paperUI .libraryPane {
+  padding: 3px 0 var(--navSpace);
+}
+.paperUI .deckView {
+  height: 100%;
+  min-height: calc(458px + var(--navSpace));
+  display: flex;
+  flex-direction: column;
+}
+.paperUI .deckView:has(.search) {
+  min-height: calc(508px + var(--navSpace));
+}
+.paperUI .tagRail {
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 3px;
+  padding: 4px 20px;
+  flex: none;
+  mask-image: linear-gradient(to right, transparent, #000 4%, #000 95%, transparent);
+}
+.paperUI .tagRail button {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 20px;
+  font-size: 14px;
+  color: var(--sub);
+  border: 1px solid transparent;
+}
+.paperUI .tagRail button[aria-pressed='true'] {
+  background: var(--film);
+  box-shadow: var(--glow), 0 2px 6px #2937590e;
+  border-color: var(--edge);
+  color: var(--accent);
+  font-weight: 650;
+}
+.paperUI .search {
+  flex: none;
+  height: 43px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--sub);
+  background: var(--film);
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+  padding: 0 14px;
+  margin: 5px 21px;
+}
+.paperUI .search input {
+  flex: 1;
+  min-width: 0;
+  outline: none;
+  font-size: 16px;
+  color: var(--text);
+  background: none;
+}
+.paperUI .search button {
+  width: 34px;
+}
+.paperUI .empty {
+  margin: 12vh auto 0;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  text-align: center;
+  color: var(--sub);
+  max-width: 80%;
+}
+.paperUI .empty button,
+.paperUI button.empty {
+  color: var(--accent);
+}
+.paperUI .pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--sub);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  height: 37px;
+  flex: none;
+}
+.paperUI .pager button {
+  width: 44px;
+  z-index: 1;
+}
+.paperUI .listTools {
+  display: flex;
+  align-items: center;
+  color: var(--sub);
+  font-size: 14px;
+  gap: 19px;
+  margin: 5px 25px;
+}
+.paperUI .listTools span {
+  margin-right: auto;
+}
+.paperUI .listTools button {
+  color: var(--accent);
+}
+.paperUI .rows {
+  display: grid;
+  gap: 10px;
+  padding: 0 18px;
+}
+.paperUI .noteRow {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 13px 10px 13px 15px;
+  border-radius: 21px;
+  background: var(--film);
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow);
+}
+.paperUI .noteRow button:first-child {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  justify-content: start;
+  gap: 13px;
+}
+.paperUI .noteRow button:last-child {
+  width: 42px;
+  color: var(--accent);
+}
+.paperUI .noteRow span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  color: var(--sub);
+  font-size: 13px;
+}
+.paperUI .noteRow b {
+  font-weight: 630;
+  font-size: 16px;
+  color: var(--text);
+}
+.paperUI .noteRow :is(b, small, span span),
+.paperUI .folioTag,
+.paperUI .openFocus strong,
+.paperUI .wikiLine b span,
+.paperUI .node b,
+.paperUI .options span:not(.topicIcon) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.paperUI .folioBase {
+  max-width: 65%;
+}
+.paperUI .artwork img[hidden] {
+  display: none;
+}
+.paperUI .node b {
+  max-width: min(26cqw, 110px);
+}
+.paperUI .node.chosen b {
+  max-width: min(43cqw, 180px);
+}
+.paperUI .openFocus span,
+.paperUI .openFocus i {
+  flex: none;
+}
+.paperUI .bridge span {
+  min-width: 0;
+}
+.paperUI .wikiLine b {
+  max-width: 100%;
+}
+.paperUI .sectionTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 43px;
+}
+.paperUI .sectionTitle h2,
+.paperUI .empty h2 {
+  font-size: 18px;
+  font-weight: 650;
+}
+.paperUI .sectionTitle small {
+  color: var(--sub);
+  font-size: 13px;
+}
+.paperUI .sectionTitle button,
+.paperUI .locate {
+  font-size: 14px;
+  color: var(--accent);
+  font-weight: 550;
+}
+.paperUI.screen-topic .bar button:first-child {
+  margin-right: auto;
+}
+.paperUI .topic {
+  padding: 14px 21px var(--navSpace);
+  overflow-wrap: anywhere;
+}
+.paperUI .topic .pageIdentity h1 {
+  font-weight: 680;
+  line-height: 1.32;
+}
+.paperUI .topic .relRow {
+  display: flex;
+  flex-wrap: wrap;
+}
+.paperUI .topic .relRow button {
+  font-size: 14px;
+  max-width: 100%;
+  text-align: left;
+}
+.paperUI .topic .citation {
+  display: flex;
+  justify-content: space-between;
+  text-align: left;
+  margin: 9px 0;
+  padding: 15px 17px;
+  width: 100%;
+  font-size: 15px;
+  line-height: 1.65;
+}
+.paperUI .citation small {
+  display: block;
+  color: var(--sub);
+  margin-bottom: 3px;
+}
+.paperUI .citation b {
+  font-weight: 590;
+}
+.paperUI .hint {
+  font-size: 14px;
+  color: var(--sub);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.paperUI .locate {
+  margin: 18px auto;
+}
+.paperUI .prose {
+  font-size: 15px;
+  line-height: 1.72;
+  color: var(--text);
+}
+.paperUI .prose :is(h1, h2, h3) {
+  margin: 0.7em 0 0.3em;
+  font-weight: 650;
+  font-size: 18px;
+}
+.paperUI .prose :is(p, ul, ol, blockquote) {
+  margin: 0.65em 0;
+}
+.paperUI .prose :is(ul, ol) {
+  padding-left: 1.2em;
+  list-style: revert;
+}
+.paperUI .prose a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.paperUI .prose :is(pre, table) {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+}
+.paperUI .prose :is(th, td) {
+  padding: 5px;
+  border: 1px solid var(--line);
+}
+.paperUI .paperSheet {
+  margin: auto auto 0;
+  padding: 0;
+  max-height: 85dvh;
+  width: min(100%, 590px);
+  max-width: 100%;
+  border: none;
+  border-radius: 28px 28px 0 0;
+  background: var(--paper);
+  color: var(--text);
+  overscroll-behavior: contain;
+}
+.paperUI .paperSheet::backdrop {
+  background: #15142d66;
+  backdrop-filter: blur(4px);
+}
+.paperUI .paperSheet > div {
+  padding: 14px 21px calc(20px + env(safe-area-inset-bottom, 0px));
+}
+.paperUI .paperSheet > div > button,
+.paperUI .options button {
+  width: 100%;
+  min-height: 49px;
+  border-bottom: 1px solid var(--line);
+  gap: 12px;
+}
+.paperUI .paperSheet .search {
+  margin: 12px 0;
+}
+.paperUI .options {
+  max-height: 43dvh;
+  overflow: auto;
+}
+.paperUI .options button {
+  justify-content: space-between;
+}
+.paperUI .options [aria-pressed='true'] {
+  color: var(--accent);
+}
+.paperUI .paperSheet textarea {
+  width: 100%;
+  border-radius: 18px;
+  padding: 13px;
+  background: var(--film);
+  margin: 15px 0;
+  font-size: 16px;
+}
+.paperUI .paperSheet .primary {
+  border-radius: 25px;
+  color: white;
+  background: #5b51c8;
+}
+.paperUI .paperSheet button:disabled {
+  opacity: 0.6;
+}
+.paperUI .paperSheet [role='alert'] {
+  padding: 12px 0;
+}
+@keyframes shisiRise {
+  from {
+    opacity: 0.4;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.paperUI.noteTopics {
+  height: auto;
+  display: block;
+  padding: 0 18px 4px;
+  overflow: visible;
+  --film: var(--hi-card-bg);
+  --edge: var(--hi-card-border);
+}
+.paperUI.noteTopics .sectionTitle h2,
+.paperUI .refChips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+}
+.paperUI .refChips button {
+  font-size: 13px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  border-radius: 22px;
+  border: 1px solid var(--edge);
+  padding: 2px 12px 2px 6px;
+  background: var(--film);
+}
+.paperUI .refChips .topicIcon {
+  --diameter: 28px;
+}
+.paperUI .options span:not(.topicIcon) {
+  flex: 1;
+  text-align: left;
+}
+.paperUI .options:empty:after {
+  content: '暂无匹配的知识页';
+  display: block;
+  text-align: center;
+  color: var(--sub);
+  padding: 16px;
+}
+
+.paperUI .options .topicIcon {
+  flex: none;
+  --diameter: 34px;
+}
+.paperUI .refChips {
+  max-height: 92px;
+  overflow: auto;
+}
+.paperUI .noteEmblem {
+  flex: none;
+}
+.paperUI .noteRow small {
+  line-height: 1.6;
+}
+.paperUI .noteRow span span {
+  display: block;
+}

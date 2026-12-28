@@ -198,6 +198,7 @@ export function NoteProvider({ children }: { children: ReactNode }) {
             : 'text',
           createdAt: new Date(n.createdAt).getTime(),
           updatedAt: n.updatedAt,
+          captureId: n.captureId,
           // Map first image attachment to imageUrl if exists
           imageUrl: n.attachments?.find((a: any) => a.type === 'image' || a.type === 'IMAGE')?.url,
           structuredData: n.structuredData,

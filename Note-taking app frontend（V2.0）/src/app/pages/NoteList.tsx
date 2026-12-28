@@ -11,6 +11,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import Masonry, { ResponsiveMasonry } from 'react-responsive-masonry';
 import { ParticleBackground } from '../components/ParticleBackground';
+import { Library } from '../paper/Library';
 import { BottomNav } from '../components/BottomNav';
 import { toast } from '../components/ui/Toast';
 import { api } from '../services/api';
@@ -385,6 +386,7 @@ export function NoteList() {
   const location = useLocation();
   const wikiEnabled = isWikiEnabled();
   const { notes } = useNotes();
+  const [gallery, setGallery] = useState(false);
   const [libraryView, setLibraryView] = useState<'notes' | 'documents'>('notes');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
@@ -437,6 +439,7 @@ export function NoteList() {
   }, [documentsLoaded, libraryView]);
 
   useEffect(() => {
+    if (!localStorage.getItem('access_token')) return;
     let alive = true;
     const load = async () => {
       try {
@@ -532,10 +535,13 @@ export function NoteList() {
     }
   };
 
+  const visibleNotes = useMemo(() => {
+    const hidden = new Set(hideQuickNoteIds);
+    return notes.filter(note => !hidden.has(note.id));
+  }, [notes, hideQuickNoteIds]);
+
   const filtered = useMemo(() => {
-    const hide = new Set(hideQuickNoteIds);
-    return notes.filter(n => {
-      if (hide.has(n.id)) return false;
+    return visibleNotes.filter(n => {
       const matchesSearch = !search
         || n.title?.toLowerCase().includes(search.toLowerCase())
         || n.content.toLowerCase().includes(search.toLowerCase())
@@ -548,7 +554,7 @@ export function NoteList() {
       const matchesTag = !tagFilter || n.tags?.includes(tagFilter);
       return matchesSearch && matchesFilter && matchesTag;
     });
-  }, [notes, search, filter, tagFilter, hideQuickNoteIds]);
+  }, [visibleNotes, search, filter, tagFilter]);
 
   const filteredDocuments = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -614,6 +620,14 @@ export function NoteList() {
         maxWidth: '100vw',
       }}
     >
+      {!gallery && libraryView === 'notes' ? (
+        <Library
+          notes={visibleNotes}
+          stats={() => setShowStatsSheet(true)}
+          paused={showStatsSheet || showTodaySheet}
+          gallery={(view) => { setGallery(true); setLibraryView(view); }}
+        />
+      ) : <>
       {/* Background layers */}
       <ParticleBackground />
       <input
@@ -656,9 +670,10 @@ export function NoteList() {
         {/* App header row */}
         <div className="flex items-center justify-between px-4 pb-3 pt-1 gap-2">
           <div className="flex-shrink-0">
-            <p style={{ color: '#6366F1', fontSize: '12px', fontWeight: 500 }}>
-              {greeting} 👋
-            </p>
+            <button style={{ color: 'var(--hi-text-primary)', minHeight: 36, fontSize: 13 }}
+              onClick={() => { setLibraryView('notes'); setGallery(false); setTagFilter(''); setSearch(''); setFilter('all'); }}>
+              ‹ 返回思库
+            </button>
             <h1 style={{ color: 'var(--hi-text-primary)', fontSize: '24px', fontWeight: 800, lineHeight: 1.15, letterSpacing: '-0.02em' }}>
               思库
             </h1>
@@ -1147,6 +1162,7 @@ export function NoteList() {
         </div>
       </div>
 
+      </>}
       {/* ── BOTTOM NAVIGATION ── */}
       <BottomNav />
 

@@ -120,7 +120,7 @@ export function BottomNav() {
 
   const isActive = (path: string) => {
     if (path === '/siku') return location.pathname.startsWith('/siku');
-    if (path === '/wiki') return location.pathname.startsWith('/wiki');
+    if (path === '/wiki') return location.pathname.startsWith('/wiki') || location.pathname === '/sichain';
     return location.pathname === path;
   };
 
@@ -142,7 +142,7 @@ export function BottomNav() {
     return (
       <div key={path} className="flex flex-1 items-center justify-center">
         <button
-          onClick={() => navigate(path)}
+          onClick={() => navigate(path === '/wiki' && !wikiEnabled ? '/sichain' : path)}
           className="relative flex flex-col items-center justify-center gap-0.5"
           style={{
             flex: 1,

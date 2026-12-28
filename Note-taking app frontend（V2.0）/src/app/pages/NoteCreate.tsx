@@ -24,7 +24,8 @@ import { toast } from 'sonner';
 import { ParticleBackground } from '../components/ParticleBackground';
 
 import { documentService } from '../services/documentService';
-import { wikiService } from '../services/wikiService';
+import { NoteTopics } from '../paper/NoteTopics';
+import { isWikiEnabled } from '../utils/featureFlags';
 import { api } from '../services/api';
 
 /* ═══════════════════════════════════════════════════════════════
@@ -997,6 +998,23 @@ function SaveOverlay({
 }
 
 export function NoteCreate() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { notes, loading, refreshNotes } = useNotes();
+  // An unresolved source must never open an empty editor as if it were a new note.
+  if (id && !notes.some(note => note.id === id)) {
+    return (
+      <div className="h-screen flex flex-col items-center justify-center gap-5" style={{ background: 'var(--hi-page-bg)', color: 'var(--hi-text-primary)' }}>
+        <p>{loading ? '正在加载笔记…' : '这条笔记不在当前思库中'}</p>
+        {!loading && <button onClick={refreshNotes}>重新加载</button>}
+        <button onClick={() => navigate(-1)}>返回</button>
+      </div>
+    );
+  }
+  return <NoteEditor key={id} />;
+}
+
+function NoteEditor() {
   const navigate = useNavigate();
   const { id } = useParams();
   const { addNote, notes, updateNote, deleteNote } = useNotes();
@@ -1051,6 +1069,21 @@ export function NoteCreate() {
   const [isDragging, setIsDragging] = useState(false);
   const [uploadParsing, setUploadParsing] = useState(false);
 
+  const [changingStatus, setChangingStatus] = useState(false);
+  const toggleArchive = async () => {
+    if (!existingNote || changingStatus || savingRef.current) return;
+    const status = existingNote.status === 'inbox' ? 'archived' : 'inbox';
+    setChangingStatus(true);
+    try {
+      await updateNote(existingNote.id, { status });
+      toast.success(status === 'archived' ? '已归档' : '已移回待整理');
+    } catch {
+      toast.error('状态未更新，请重试');
+    } finally {
+      setChangingStatus(false);
+    }
+  };
+
   const [title, setTitle] = useState(existingNote?.title || '');
   // content mirrors editor HTML for AI/save use; editor is the source of truth for display
   const [content, setContent] = useState(existingNote?.content || '');
@@ -1058,20 +1091,7 @@ export function NoteCreate() {
   const [tagInput, setTagInput] = useState('');
   const [showTagPanel, setShowTagPanel] = useState(false);
 
-  // Derived Wiki Pages
-  const [derivedWikiPages, setDerivedWikiPages] = useState<any[]>([]);
-    const [showSourcePanel, setShowSourcePanel] = useState(false);
-  useEffect(() => {
-    if (existingNote?.id) {
-      wikiService.getPagesBySource(existingNote.id)
-        .then(res => {
-          if (res.data?.success) {
-            setDerivedWikiPages(res.data.data || []);
-          }
-        })
-        .catch(err => console.error('Failed to load derived wiki pages:', err));
-    }
-  }, [existingNote?.id]);
+  const [showSourcePanel, setShowSourcePanel] = useState(false);
 
   /* ── High-frequency tags derived from all saved notes ──────── */
   const freqTags = useMemo(() => {
@@ -1809,18 +1829,24 @@ export function NoteCreate() {
           /* ── Write mode ── */
           <div className="flex-1 flex flex-col relative" style={{ minHeight: 0 }}>
 
-            {/* Title */}
-            <input
-              type="text"
-              value={title}
-              onChange={e => setTitle(e.target.value)}
-              placeholder="标题（选填）"
-              className="w-full px-4 py-3 bg-transparent outline-none"
-              style={{
-                fontSize: '18px', fontWeight: 600, color: 'var(--hi-text-primary)',
-                borderBottom: '1px solid var(--hi-divider)',
-              }}
-            />
+            <div className="flex items-center" style={{ borderBottom: '1px solid var(--hi-divider)' }}>
+              <input
+                type="text"
+                value={title}
+                onChange={e => setTitle(e.target.value)}
+                placeholder="标题（选填）"
+                className="min-w-0 flex-1 px-4 py-3 bg-transparent outline-none"
+                style={{ fontSize: '18px', fontWeight: 600, color: 'var(--hi-text-primary)' }}
+              />
+              {existingNote && (
+                <button type="button" onClick={toggleArchive} disabled={changingStatus}
+                  className="flex items-center gap-1 flex-shrink-0 px-4 py-3"
+                  style={{ fontSize: 13, color: 'var(--hi-text-primary)' }}>
+                  <CheckCheck size={15} />
+                  {existingNote.status === 'inbox' ? '归档' : '移回待整理'}
+                </button>
+              )}
+            </div>
 
             {/* Editor wrapper — overflow:hidden only here to clip absolute editor */}
             <div className="flex-1 relative overflow-hidden" style={{ minHeight: 0 }}>
@@ -1958,40 +1984,8 @@ export function NoteCreate() {
               </div>
             )}
 
-            {/* ── Derived Wiki Graph ── */}
-            {aiPanel === 'none' && derivedWikiPages.length > 0 && (
-              <div className="px-4 py-3 mx-4 mt-2 mb-2 rounded-2xl" style={{ background: 'var(--hi-card-bg)', border: '1px solid var(--hi-card-border)', boxShadow: '0 2px 12px rgba(99,102,241,0.06)' }}>
-                <div className="flex items-center gap-2 mb-3">
-                  <Sparkles size={14} style={{ color: '#10B981' }} />
-                  <span style={{ color: 'var(--hi-text-primary)', fontSize: '13px', fontWeight: 800 }}>衍生思链图谱</span>
-                </div>
-                <div className="flex flex-col items-center gap-2 py-2 relative">
-                  {/* Central Node (The Note) */}
-                  <div className="px-3 py-1.5 rounded-full text-center z-10 relative" style={{ background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)' }}>
-                    <span style={{ color: '#4F46E5', fontSize: '12px', fontWeight: 800 }}>
-                      当前笔记
-                    </span>
-                  </div>
-                  {/* Connecting Line */}
-                  <div className="w-px h-6" style={{ background: 'linear-gradient(to bottom, rgba(99,102,241,0.4), rgba(16,185,129,0.4))' }}></div>
-                  {/* Derived Nodes */}
-                  <div className="flex flex-wrap justify-center gap-3 w-full">
-                    {derivedWikiPages.map(wp => (
-                      <button
-                        key={wp.id}
-                        onClick={() => navigate(`/wiki/${wp.slug}`)}
-                        className="px-3 py-1.5 rounded-xl transition-all active:scale-95 flex items-center gap-1.5 z-10 relative"
-                        style={{ background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.25)', boxShadow: '0 2px 6px rgba(16,185,129,0.08)' }}
-                      >
-                        <div className="w-1.5 h-1.5 rounded-full" style={{ background: '#10B981' }}></div>
-                        <span style={{ color: '#059669', fontSize: '12px', fontWeight: 700 }}>
-                          {wp.title || wp.slug}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
+            {aiPanel === 'none' && isWikiEnabled() && existingNote && (
+              <NoteTopics key={existingNote.id} note={existingNote} tags={tags} change={setTags} />
             )}
 
             {/* ── AI action buttons ── */}
